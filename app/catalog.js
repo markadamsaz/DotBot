@@ -38,7 +38,7 @@ function tagged(row, verified) {
   const e = evidence.get(key)
   const tags = { ...e?.evidence }
   if (row.source === 'openrouter') tags.tools ??= { field: 'Live catalog lists tools', source: sources.openrouter.url }
-  if (verified[key]) tags['harness-verified'] = { field: 'File tool succeeded in RETRO CODE on ' + verified[key] }
+  if (verified[key]) tags['harness-verified'] = { field: 'File tool succeeded in Gift Code on ' + verified[key] }
   return { ...row, tags, context: row.context || e?.context_length }
 }
 

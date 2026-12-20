@@ -1,0 +1,274 @@
+/* Gift Code theme: clean, minimal, Apple-style. White or black, with Apple blue.
+   Loaded last, so it overrides the retro stylesheets before it.
+   To change the brand colour, edit --accent in the two blocks just below. */
+
+/* ---------- Colours ---------- */
+html[data-mode="light"] {
+  --accent: #007AFF;
+  --bg: #FFFFFF; --sidebar-bg: #F5F5F7; --surface: #FFFFFF; --surface-2: #F2F2F5;
+  --rule: rgba(0,0,0,.08); --rule-2: rgba(0,0,0,.13);
+  --text: #1D1D1F; --text-2: #6E6E73; --text-3: #8E8E93;
+  --add: #248A3D; --del: #D70015; --warn: #C93400;
+  --lift: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.06);
+  --lift-big: 0 10px 40px rgba(0,0,0,.16);
+  --scrim: rgba(0,0,0,.25);
+}
+html[data-mode="dark"] {
+  --accent: #0A84FF;
+  --bg: #000000; --sidebar-bg: #0E0E10; --surface: #141416; --surface-2: #1F1F22;
+  --rule: rgba(255,255,255,.08); --rule-2: rgba(255,255,255,.14);
+  --text: #F5F5F7; --text-2: #A1A1A6; --text-3: #75757A;
+  --add: #30D158; --del: #FF453A; --warn: #FF9F0A;
+  --lift: none;
+  --lift-big: 0 10px 40px rgba(0,0,0,.6);
+  --scrim: rgba(0,0,0,.55);
+}
+/* Map every older retro token onto the new palette */
+html[data-mode] {
+  --accent-soft: color-mix(in srgb, var(--accent), transparent 88%);
+  --accent-deep: color-mix(in srgb, var(--accent), black 14%);
+  --primary: var(--accent); --brand-blue: var(--accent); --k-accent: var(--accent);
+  --room: var(--bg); --room-light: var(--bg);
+  --k-cream: var(--surface-2); --k-ink: var(--text); --k-room: var(--bg); --k-text: var(--text); --k-amber: var(--warn);
+  --cream-hi: var(--surface); --cream-lo: var(--surface-2); --cream-dk: var(--surface-2);
+  --paper: var(--surface); --paper-ink: var(--text); --paper-2: var(--surface-2); --paper-rule: var(--rule);
+  --frame: var(--rule-2); --frame-hi: var(--rule-2); --bar: var(--surface);
+  --win-body: var(--surface); --win-offset: transparent; --chrome: var(--text-3);
+  --well: var(--accent-soft); --well-text: var(--accent);
+  --grain: 0; --scan: 0; --shadow: none;
+  --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --f-type: var(--f-ui); --f-pix: var(--f-ui);
+  --r-win: 14px; --r-card: 16px;
+  color-scheme: light dark;
+}
+html[data-mode="light"] { color-scheme: light; }
+html[data-mode="dark"] { color-scheme: dark; }
+
+/* ---------- Base ---------- */
+html body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--f-ui); letter-spacing: -.005em; }
+.room, #field, .grain, .vignette { display: none !important; }
+* { scrollbar-color: var(--rule-2) transparent; }
+html :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html button:active:not(:disabled),
+html button:is(.btn:not(.ghost),.choice,.send,.modelchip,.src):enabled:active { transform: none; box-shadow: none; opacity: .8; }
+html button:where(:enabled):hover, html summary:hover { background-color: var(--accent-soft); }
+
+/* Strip every retro texture and hard offset shadow */
+html :is(.side,.win,.statusbar,.composer,.palette,.paper) { background-image: none; }
+html :is(.win, .paper, [data-mode=light] .paper, .btn, .btn.go, .paper .btn, .send, kbd, .seg, .composer, .nav.on,
+  .modelchip, .src, .choice, .choice.on, .u, .tile, .tablewin, .lcd, .file, .step) { box-shadow: none; }
+
+/* ---------- Title bar ---------- */
+html .topbar { background: var(--bg); border-bottom: 1px solid var(--rule); gap: 12px; padding: 0 14px; }
+html .stripes { visibility: hidden; border: 0; }
+html .stripes::after { display: none; }
+html .brand { gap: 9px; color: var(--text); }
+html .brand .mark { width: 24px; height: 24px; flex: none; display: block; }
+html .brand b { font: 600 15px/1 var(--f-ui); letter-spacing: -.01em; }
+html .brand b i { color: var(--accent); }
+html .location { font: 500 13px var(--f-ui); color: var(--text-2); gap: 6px; }
+html .location button { border-radius: 6px; padding: 4px 8px; }
+/* Mac: real traffic-light buttons, so hide the drawn ones and leave room */
+html[data-platform="darwin"] .topbar { padding-left: 88px; }
+html[data-platform="darwin"] .topbar .box { display: none; }
+html[data-platform="darwin"] .brand { width: auto; }
+/* Windows / Linux: simple flat window buttons */
+html .topbar .box { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; }
+html .topbar .box.min::after { left: 9px; right: 9px; bottom: 13px; height: 1.5px; background: var(--text-2); }
+html .topbar .box.max::after { left: 9px; right: 9px; top: 9px; bottom: 9px; height: auto; background: none; border: 1.5px solid var(--text-2); border-radius: 2px; }
+html .topbar .box.close::before, html .topbar .box.close::after { width: 12px; height: 1.5px; top: 13px; left: 8px; background: var(--text-2); }
+
+/* ---------- Sidebar ---------- */
+html .side { background: var(--sidebar-bg); border-right: 1px solid var(--rule); padding: 14px 10px; gap: 2px; }
+html .nav { border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 13.5px; }
+html .nav.on { background: color-mix(in srgb, var(--text), transparent 92%); }
+html .nav .icon { color: var(--text-2); }
+html .nav .k, html .nav kbd { font: 500 11px var(--f-ui); color: var(--text-3); border: 0; background: none; }
+html .side h6, html .side .grp { font: 600 11px var(--f-ui); color: var(--text-3); letter-spacing: .02em; text-transform: none; }
+html .sess { border-radius: 8px; color: var(--text-2); }
+html .modelchip { border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); padding: 9px 10px; }
+html .modelchip .m { font: 500 13px var(--f-ui); }
+html .demo { font: 500 12px var(--f-ui); color: var(--accent); }
+
+/* Count badges (the old LCD screens) */
+html .lcd { display: inline-flex; align-items: center; padding: 1px 7px; min-width: 20px; justify-content: center; border: 0; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font: 600 11px/1.5 var(--f-ui); }
+html .lcd small { font: 500 10px var(--f-ui); color: inherit; opacity: .75; }
+
+/* ---------- Main area ---------- */
+html .main { padding: 0; }
+html .main > .win { border: 0; border-radius: 0; background: var(--bg); }
+html .win { border: 1px solid var(--rule); border-radius: var(--r-win); background: var(--surface); }
+html .win .winbar { background: transparent; border-bottom: 1px solid var(--rule); height: 40px; padding: 0 16px; }
+html .win .winbar .box { display: none; }
+html .winbar .ttl { background: transparent; font: 600 13px var(--f-ui); color: var(--text); }
+html .winbar .ttl em { font: 400 12.5px var(--f-ui); color: var(--text-3); }
+html .statusbar { background: var(--bg); border-top: 1px solid var(--rule); font: 500 11.5px var(--f-ui); color: var(--text-3); }
+html .statusbar b { color: var(--text-2); font-weight: 500; }
+
+/* Cards (the old "paper") */
+html .paper, html[data-mode] .paper { background: var(--surface); color: var(--text); border: 1px solid var(--rule); border-radius: var(--r-card); box-shadow: var(--lift); }
+html[data-mode="light"] .paper { --text-2: #6E6E73; --text-3: #8E8E93; }
+html[data-mode="dark"] .paper { --text-2: #A1A1A6; --text-3: #75757A; }
+html :is(.paper .idx, .paper dt, .paper .via, .paper .tag, .choice span, .steps .st, .recent .r .p, .onboard p, .diff td.ln, .diff tr.hunk td) { color: var(--text-2); }
+html .paper .idx { font: 500 12px var(--f-ui); letter-spacing: 0; text-transform: none; }
+
+/* Headlines */
+html .hl { font: 700 30px/1.15 var(--f-ui); letter-spacing: -.025em; }
+html .hero .hl { font-size: 32px; }
+html .onboard .hl { font-size: 30px; }
+html .hl .acc { color: var(--accent); }
+html .hl .acc::after { display: none; }
+html .type { font: 600 15px var(--f-ui); letter-spacing: -.01em; }
+
+/* ---------- Controls ---------- */
+html .btn, html .paper .btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--surface); color: var(--text); font: 500 13px var(--f-ui); }
+html button.btn:hover, html .paper button.btn:hover, html button.choice:hover { background-color: var(--surface-2); }
+html .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+html .btn.go, html .paper .btn.go, html button.btn.go, html .paper button.btn.go { background-color: var(--accent); border-color: transparent; color: #fff; }
+html button.btn.go:hover, html .paper button.btn.go:hover, html button.send:hover { background-color: var(--accent-deep); }
+html .send { width: 32px; height: 32px; border: 0; border-radius: 999px; background-color: var(--accent); color: #fff; }
+html button.send:disabled { background-color: var(--surface-2); color: var(--text-3); }
+html kbd, html .paper kbd { font: 500 11px var(--f-ui); border: 1px solid var(--rule); border-radius: 5px; background: var(--surface-2); color: var(--text-2); padding: 0 5px; }
+html .link, html .paper .link { color: var(--accent); text-decoration: none; }
+html .link:hover { text-decoration: underline; }
+
+/* Segmented control (Apple style) */
+html .seg, html .paper .seg { padding: 2px; border: 0; border-radius: 9px; background: var(--surface-2); color: var(--text); }
+html .seg button, html .seg i { border: 0; border-radius: 7px; padding: 4px 12px; font: 500 12.5px var(--f-ui); color: var(--text-2); }
+html .seg button + button, html .seg i + i { border-left: 0; }
+html .seg button.on, html .seg i.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+html[data-mode="dark"] .seg button.on, html[data-mode="dark"] .seg i.on { background: #3A3A3C; }
+html .seg button.on:hover { text-decoration: none; }
+
+/* Tags and stamps */
+html .tag, html .paper .tag { font: 500 11.5px var(--f-ui); border: 1px solid var(--rule-2); border-radius: 6px; padding: 1px 7px; color: var(--text-2); }
+html .tag.ok, html .paper .tag.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent), transparent 60%); }
+html .tag.warn, html .paper .tag.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn), transparent 60%); }
+html .tag.faint, html .paper .tag.faint, html[data-mode=dark] .tag.faint { color: var(--text-3); border-style: solid; }
+html .stamp, html .paper .stamp { font: 500 11.5px var(--f-ui); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; letter-spacing: 0; color: var(--text-2); }
+html .stamp.blue, html .paper .stamp.blue { color: var(--accent); }
+html .stamp.amber, html .paper .stamp.amber, html[data-mode] .stamp.amber { color: var(--warn); }
+html .statusbar .stamp { border: 0; padding: 0 2px; }
+
+/* Icon tiles */
+html .tile { background: var(--surface-2); border: 0; border-radius: 10px; }
+html .tile .icon { color: var(--text); width: 22px; height: 22px; }
+html .src .tile { width: 22px; height: 22px; border-radius: 6px; }
+html .src .tile .icon { width: 14px; height: 14px; }
+
+/* ---------- Onboarding, choices, folders ---------- */
+html .choice, html .paper .choice { border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
+html .choice.on, html .paper .choice.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+html .choice b { font: 600 14.5px var(--f-ui); }
+html .steps { border-top: 1px solid var(--rule); }
+html .steps .st { font: 500 12px var(--f-ui); color: var(--text-3); }
+html .steps .st.on { color: var(--text); }
+html .checks { color: var(--text-2); }
+html .drop { border: 1.5px dashed var(--rule-2); border-radius: 14px; }
+html .recent .r { border-top: 1px solid var(--rule); }
+
+/* ---------- Find free ---------- */
+html .src { border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font: 500 12px var(--f-ui); color: var(--text); padding: 3px 10px 3px 4px !important; }
+html .src.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+html .fcard { border-radius: var(--r-card); }
+html .fcard .nm { font: 600 19px/1.2 var(--f-ui); letter-spacing: -.015em; }
+html .fcard dt { font: 500 12px/1.6 var(--f-ui); }
+html .tablewin { border: 1px solid var(--rule); border-radius: 14px; }
+html .ftable th { font: 600 12px var(--f-ui); color: var(--text-3); border-bottom: 1px solid var(--rule); }
+html .ftable td { border-bottom: 1px solid var(--rule); }
+html .ftable td.m { font: 500 12.5px var(--f-mono); }
+
+/* ---------- Chat ---------- */
+html .thread { border-right: 1px solid var(--rule); }
+html .u { background: var(--surface-2); border: 0; border-radius: 18px; padding: 10px 15px; }
+html .a code { font: 12.5px var(--f-mono); border: 0; border-radius: 5px; background: var(--surface-2); padding: 1px 5px; }
+html .step { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); font: 500 12.5px var(--f-ui); }
+html .composer { border: 1px solid var(--rule-2); border-radius: 18px; background: var(--surface); box-shadow: var(--lift); }
+html .composer .in, html[data-mode] .composer .in { margin: 0; width: 100%; background: transparent; box-shadow: none; border-radius: 18px 18px 0 0; padding: 14px 16px 6px; }
+html .composer .mono { font: 500 12px var(--f-ui); color: var(--text-3); }
+
+/* Changes pane */
+html .changes { background: var(--bg); }
+html .changes .head, html .files { border-bottom: 1px solid var(--rule); }
+html .file { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font: 500 12.5px var(--f-ui); }
+html .file.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+html .diff { border-radius: 12px; }
+html .diff .dh, html .diff .dh > * { background: var(--surface-2); }
+html .diff .dh { border-bottom: 1px solid var(--rule); border-radius: 12px 12px 0 0; font: 600 12.5px var(--f-ui); }
+html .diff .acts { border-top: 1px solid var(--rule); }
+
+/* ---------- Settings ---------- */
+html .settings .snav { border-right: 1px solid var(--rule); background: var(--sidebar-bg); }
+html .settings h2 { font: 700 22px/1.2 var(--f-ui); letter-spacing: -.02em; }
+html .setrow { border-bottom: 1px solid var(--rule); }
+html .keyfield { font: 500 12.5px var(--f-mono); border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface); }
+html .form input, html .form select { border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface); padding: 8px 10px; }
+html .form input:focus, html .form select:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); outline-offset: 0; }
+
+/* ---------- Dialogs, palette, toast ---------- */
+html dialog.win { border: 1px solid var(--rule); border-radius: 16px; box-shadow: var(--lift-big); background: var(--surface); }
+html dialog::backdrop { background: var(--scrim); }
+html .scrim { background: var(--scrim); }
+html .palette.win { border-radius: 14px; box-shadow: var(--lift-big); }
+html .palette .q, html .palette .foot { border-color: var(--rule); }
+html .palette .grp, html .grp { font: 600 11.5px var(--f-ui); color: var(--text-3); }
+html .palette .it { border-radius: 8px; }
+html .palette .it.on { background: var(--accent); color: #fff; }
+html .listrow { border-bottom: 1px solid var(--rule); }
+html #toast { background: var(--text); color: var(--bg); border: 0; border-radius: 12px; box-shadow: var(--lift-big); font-weight: 500; }
+html .dialogbody p.error { background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: 6px; }
+html .caret { background: var(--accent); width: 2px; }
+
+/* ---------- Right pane: Preview | Changes ---------- */
+html .chat { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.rightpane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.rtabs { display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--rule); flex: none; }
+html .rtab { height: 28px; padding: 0 12px; border-radius: 7px; font: 500 13px var(--f-ui); color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; }
+html .rtab.on { background: color-mix(in srgb, var(--text), transparent 92%); color: var(--text); }
+.rcount:not(:empty) { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font: 600 11px/18px var(--f-ui); text-align: center; }
+.rpath { max-width: 40%; font: 500 12px var(--f-mono); color: var(--text-3); margin-right: 4px; }
+html .ricon { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--text-2); }
+.ricon .icon { width: 16px; height: 16px; }
+.rightpane > .preview, .rightpane > .changes { flex: 1; min-height: 0; }
+.rightpane[data-tab="preview"] > .changes, .rightpane[data-tab="changes"] > .preview,
+.rightpane[data-tab="changes"] .rpath, .rightpane[data-tab="changes"] .ricon { display: none !important; }
+.preview { display: flex; background: var(--surface-2); }
+.preview iframe { flex: 1; width: 100%; height: 100%; border: 0; background: #fff; }
+.preview .empty { margin: auto; }
+html .rightpane .changes { background: var(--bg); }
+
+/* ---------- Live activity bar ---------- */
+.activity { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 26px; padding: 9px 14px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); font-size: 13px; flex: none; }
+.activity[hidden] { display: none; }
+.activity .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; animation: gc-pulse 1.2s ease-in-out infinite; }
+.activity .lbl { font-weight: 600; color: var(--text); }
+.activity .t { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.activity .d { flex-basis: 100%; color: var(--text-2); font-size: 12.5px; padding-left: 18px; }
+.activity .d.mono { font: 12px var(--f-mono); }
+.activity .d.out { color: var(--text-3); }
+@keyframes gc-pulse { 50% { opacity: .35; transform: scale(.8); } }
+[data-motion=reduced] .activity .dot { animation: none; }
+
+/* ---------- Collapsible long commands ---------- */
+html .step { min-width: 0; }
+html .step .clip { min-width: 0; flex: 1; }
+details.step.fold { display: block; padding: 0; }
+details.step.fold summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px; cursor: pointer; list-style: none; }
+details.step.fold summary::-webkit-details-marker, .cmd summary::-webkit-details-marker { display: none; }
+details.step.fold svg, details.step.fold .icon { flex: none; }
+.more { flex: none; margin-left: auto; color: var(--accent); font: 500 12px var(--f-ui); }
+details pre { margin: 0; padding: 10px 12px; border-top: 1px solid var(--rule); font: 12px/1.55 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; color: var(--text); }
+.approve .cmd { display: block; margin-top: 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); min-width: 0; }
+.approve .cmd summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px; cursor: pointer; list-style: none; min-width: 0; }
+html .approve .cmd summary code { flex: 1; min-width: 0; display: block; margin: 0; background: none; font-size: 12.5px; }
+/* Approval card: command on its own row, buttons underneath on the right */
+html .approve { flex-wrap: wrap; row-gap: 12px; }
+html .approve .q { flex-basis: 100%; min-width: 0; }
+html .approve > .btn:first-of-type { margin-left: auto; }
+.approve .cmd summary code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Message box: soft blue border when typing, no hard focus ring */
+html .composer .in:focus-visible { outline: none; }
+html .composer:focus-within { border-color: color-mix(in srgb, var(--accent), transparent 45%); box-shadow: 0 0 0 3px var(--accent-soft); }

@@ -96,7 +96,7 @@
     "id": "opencode-zen",
     "name": "OpenCode Zen",
     "category": "provider",
-    "gives": "11 free models only inside the OpenCode app. Exclude from RETRO CODE.",
+    "gives": "11 free models only inside the OpenCode app. Exclude from Gift Code.",
     "limits": "Outside apps get HTTP 429. The project test used DeepSeek V4.1 Flash Free. Some offers are temporary.",
     "account": false,
     "card": false,

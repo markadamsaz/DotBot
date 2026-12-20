@@ -2,7 +2,7 @@ const { find_free_models } = require('./index');
 
 async function main() {
   const { checkedAt, rows, checks, freeRequestsLeft } = await find_free_models();
-  console.log('RETRO CODE by Hyrum Hurst | ' + checkedAt);
+  console.log('Gift Code | ' + checkedAt);
   for (const check of checks.filter(c => c.method === 'models')) {
     const list = rows.filter(r => r.source === check.source);
     console.log('\n' + check.source + ' | ' + (check.ok ? list.length : 'Unavailable'));

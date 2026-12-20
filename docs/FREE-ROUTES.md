@@ -1,9 +1,9 @@
 # Free routes to AI models
 
-Running table, updated as RETRO CODE is built. "Today" means 19 Dec 2026. Sources and caveats: `RESEARCH.md`.
+Running table, updated as Gift Code is built. "Today" means 19 Dec 2026. Sources and caveats: `RESEARCH.md`.
 Status key: **live** (checked today by a real call or live list), **listed** (provider docs say so, not called by us), **unclear** (sources conflict), **closed** (does not work for us).
 
-| Route | What's free | Limits (only as published) | Account | Privacy | Status today | In RETRO CODE |
+| Route | What's free | Limits (only as published) | Account | Privacy | Status today | In Gift Code |
 |---|---|---|---|---|---|---|
 | Ollama (local) | Any open model you download | Your PC's speed and memory | None | Stays on your PC | **live** (running here, v0.40.19) | Yes, default no-account route |
 | LM Studio (local) | Any open model you download | Your PC | None | Stays on your PC | **listed** (installed here, server not running) | Yes |

@@ -1,4 +1,4 @@
-# Free AI sources for RETRO CODE
+# Free AI sources for Gift Code
 
 **Research snapshot · 2026-12-19** | [Finder data](FREE-SOURCES.json) | [Model evidence](research/model-tags.json) | [Gaps](research/NOTES.md)
 
@@ -45,13 +45,13 @@ Start with OpenRouter for text. Filter for tools, check the endpoint status and 
 
 | Source | What it gives | Limits and conditions | Account | Card | Evidence | Last verified |
 |---|---|---|:---:|:---:|---|---|
-| [OpenCode Zen](https://opencode.ai/docs/zen) [Check](https://opencode.ai/zen/v1/models) [1](RESEARCH.md) | 11 free models only inside the OpenCode app. Exclude from RETRO CODE. | Outside apps get HTTP 429. The project test used DeepSeek V4.1 Flash Free. Some offers are temporary. Some free models collect training data. | No | No | **verified** | 2026-12-19 |
+| [OpenCode Zen](https://opencode.ai/docs/zen) [Check](https://opencode.ai/zen/v1/models) [1](RESEARCH.md) | 11 free models only inside the OpenCode app. Exclude from Gift Code. | Outside apps get HTTP 429. The project test used DeepSeek V4.1 Flash Free. Some offers are temporary. Some free models collect training data. | No | No | **verified** | 2026-12-19 |
 
 ### Specialist models and plan checks
 
 | Source | What it gives | Limits and conditions | Account | Card | Evidence | Last verified |
 |---|---|---|:---:|:---:|---|---|
-| [OpenCode Go](https://opencode.ai/zen/go/v1/models) | Three catalog rows show zero input and output prices, including Beam Contributor. | Plan eligibility unknown. Keep separate from Zen and exclude from RETRO CODE. | Yes | ? | **verified** | 2026-12-19 |
+| [OpenCode Go](https://opencode.ai/zen/go/v1/models) | Three catalog rows show zero input and output prices, including Beam Contributor. | Plan eligibility unknown. Keep separate from Zen and exclude from Gift Code. | Yes | ? | **verified** | 2026-12-19 |
 | [DeepInfra](https://api.deepinfra.com/v1/openai/models) | Two MiMo speech models show zero input-character prices. No zero-priced text pair found. | FIBO Edit says free in its description but lists $0.04 per image unit. Exclude it pending clarification. | Yes | ? | **verified** | 2026-12-19 |
 | [Novita AI](https://api.novita.ai/v3/openai/models) | No confirmed free text pair in the 47-model list. | Both Ming image entries show zero input but positive output prices. No trial balance in the response. | Yes | ? | **verified** | 2026-12-19 |
 | [Chutes](https://llm.chutes.ai/v1/models) | No zero-price text pair found among 25 models. | Subscription and trial entitlements cannot be determined from token prices. | Yes | ? | **verified** | 2026-12-19 |
@@ -197,7 +197,7 @@ A lab can release an anonymous model, collect feedback and replace the ID with a
 | Source | What it gives | Limits and conditions | Account | Card | Evidence | Last verified |
 |---|---|---|:---:|:---:|---|---|
 | [Glyph Cluster](https://ai-gateway.vercel.sh/v1/models) [1](https://api.kilo.ai/api/gateway/models) | Anonymous reasoning model in early access on Vercel and Kilo. | Zero input and output rates observed. No end date in the catalog. Provider retains prompts and outputs. | Yes | ? | **verified** | 2026-12-19 |
-| [Iceman](https://opencode.ai/zen/v1/models) [1](RESEARCH.md) | Temporary stealth model inside OpenCode Zen. | Free only inside OpenCode. No closing date listed. Exclude from RETRO CODE. Avoid personal and proprietary code. | No | No | **verified** | 2026-12-19 |
+| [Iceman](https://opencode.ai/zen/v1/models) [1](RESEARCH.md) | Temporary stealth model inside OpenCode Zen. | Free only inside OpenCode. No closing date listed. Exclude from Gift Code. Avoid personal and proprietary code. | No | No | **verified** | 2026-12-19 |
 | [OpenRouter stealth launches](https://openrouter.ai/announcements/stealth-model-quasar-alpha) [Check](https://openrouter.ai/api/v1/models) [1](https://www.digitalapplied.com/blog/openrouter-stealth-model-census-who-they-turned-out-to-be) [2](https://openrouter.ai/api/v1/models/openrouter/horizon-alpha/endpoints) [3](https://openrouter.ai/api/v1/models/openrouter/horizon-beta/endpoints) [4](RESEARCH.md) | Cloaked previews collect early feedback. Quasar and both Sonoma models are past examples. | Reports describe runs lasting weeks. Horizon Beta followed Alpha within two days. No standard duration. Assume the creator may log test prompts. | Yes | No | **reported** (project research) | 2026-12-19 |
 
 ## 7. Where new offers appear first

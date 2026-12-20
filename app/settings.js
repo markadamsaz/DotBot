@@ -24,8 +24,8 @@ function modelSettings() {
     (key ? row(esc(provider(id)) + ' key', esc(sources[id].account), `<span class="keyfield">${esc(key)} ${esc(state.keys[key])}</span>` + button('Replace', 'replace', id)) :
       id === 'codex' ? row('Your plan ' + paid(), esc(state.plan.name), button('Sign out', 'account', 'logout')) :
       row('Key storage', 'Local models need no key.', button('Manage keys', 'sources'))) +
-    safety() + row('Appearance', 'Dark is the default.', theme()) +
-    row('Reduce motion', 'Stops the dot field and respects your system setting.', toggle('motion', state.motion)) +
+    safety() + row('Appearance', 'Light is the default.', theme()) +
+    row('Reduce motion', 'Turns off animations. Also respects your system setting.', toggle('motion', state.motion)) +
     `<p class="note">${esc(notice)}</p>`
 }
 function renderSettings() {

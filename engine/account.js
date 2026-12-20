@@ -7,7 +7,7 @@ const { select } = require('./presets');
 const { writeConfig } = require('./config');
 const { server, connect } = require('./rpc');
 
-// The only account methods RETRO CODE may call. Anything else is refused here.
+// The only account methods Gift Code may call. Anything else is refused here.
 const ALLOWED = new Set([
   'initialize', 'account/read', 'account/login/start', 'account/login/cancel', 'account/logout', 'account/rateLimits/read'
 ]);
@@ -54,7 +54,7 @@ async function openAccount({ userData, env = process.env, onEvent } = {}) {
     return rpc.request(method, params);
   };
   await call('initialize', {
-    clientInfo: { name: 'retro-code', title: 'RETRO CODE', version: require('../package.json').version },
+    clientInfo: { name: 'retro-code', title: 'Gift Code', version: require('../package.json').version },
     capabilities: { experimentalApi: true }
   });
   rpc.initialized();

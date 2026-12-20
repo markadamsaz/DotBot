@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 
 async function run() {
   const root = path.resolve(__dirname, '..')
-  const profile = path.join(process.env.APPDATA || os.tmpdir(), 'RETRO CODE', 'test-' + Date.now())
+  const profile = path.join(process.env.APPDATA || os.tmpdir(), 'Gift Code', 'test-' + Date.now())
   const env = { ...process.env }
   for (const k of Object.keys(env)) if (/key|token|secret|password/i.test(k)) delete env[k]
   const app = await _electron.launch({ args: [root, '--demo', '--user-data-dir=' + profile], env })
@@ -25,7 +25,7 @@ async function run() {
     await click('[data-do=next]')
     await click('[data-do=next]')
     const input = p.locator('.composer .in')
-    const file = path.join(profile, 'retro-code-demo/index.html')
+    const file = path.join(profile, 'gift-code-demo/index.html')
     const before = fs.readFileSync(file, 'utf8')
     await input.fill('Use write_file now to update index.html. Write exactly <h1>Biscuit</h1>. No shell commands. Then say Done.')
     await p.keyboard.press('Enter')

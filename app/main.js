@@ -9,20 +9,22 @@ const { feeds } = require('../finder/feeds.json')
 const { catalog, local } = require('./catalog')
 const { review, read, archive } = require('./workspace')
 const { agent } = require('./agent')
+const preview = require('./preview')
+preview.registerScheme()
 
-app.setName('RETRO CODE')
+app.setName('Gift Code')
 fs.mkdirSync(app.getPath('userData'), { recursive: true })
 // Match the native canonical path used by the engine, including Windows folder redirection.
 const userData = fs.realpathSync.native(app.getPath('userData'))
 const config = path.join(userData, 'preferences.json')
 const prefs = {
-  mode: 'dark', motion: false, large: false, sounds: false, demo: false, recents: [], permissions: {}, vault: {},
+  mode: 'light', motion: false, large: false, sounds: false, demo: false, recents: [], permissions: {}, vault: {},
   ...(fs.existsSync(config) ? JSON.parse(fs.readFileSync(config)) : {})
 }
 const save = () => fs.writeFileSync(config, JSON.stringify(prefs), { mode: 0o600 })
 let demo = process.argv.includes('--demo') || prefs.demo
 let sounds = demo || prefs.sounds
-const sample = path.join(userData, 'retro-code-demo')
+const sample = path.join(userData, 'gift-code-demo')
 let win, folder, activeReview, selected = demo ? {} : prefs.selected || {}
 let account, login, plan = {}, usage, waiting, attachment, changing = false
 const envNames = new Set([...feeds.map(f => f.env), ...freeSources.map(k => presets[k].key), 'CLOUDFLARE_ACCOUNT_ID'].filter(Boolean))
@@ -61,6 +63,7 @@ function emit(type, data) {
   }
   if (['answer', 'step'].includes(type)) streaming = ''
   if (typeof data === 'string') data = masked(data)
+  if (type === 'activity') data = { ...data, detail: data.detail && masked(data.detail), output: data.output && masked(data.output) }
   if (type === 'changes') data = data.map(file => ({ ...file, name: masked(file.name),
     hunks: file.hunks.map(h => ({ ...h, lines: h.lines.map(masked) })) }))
   win.webContents.send('update', type, data)
@@ -136,7 +139,7 @@ function useFolder(dir) {
   }
 }
 function createSample() {
-  if (!fs.existsSync(sample)) fs.cpSync(path.resolve(__dirname, '../demo/retro-code-demo'), sample, { recursive: true })
+  if (!fs.existsSync(sample)) fs.cpSync(path.resolve(__dirname, '../demo/gift-code-demo'), sample, { recursive: true })
 }
 async function external(link) {
   const url = new URL(link)
@@ -242,7 +245,7 @@ async function invoke(action, value) {
   switch (action) {
     case 'boot':
       return { state: view(), data: finder.data, sources, presets, freeSources, local, closed: finder.seed,
-        feedCount: feeds.length, notice: fs.readFileSync(path.resolve(__dirname, '../NOTICE'), 'utf8') }
+        feedCount: feeds.length, notice: 'Gift Code. Built on the open-source Codex CLI by OpenAI (Apache-2.0). Not affiliated with or endorsed by OpenAI.' }
     case 'scan': finder.scan(value); return
     case 'seen': finder.seen(value.source, value.model); return
     case 'link': await external(value); return
@@ -275,10 +278,11 @@ async function invoke(action, value) {
       attachment = name
       return name
     }
-    case 'preview': {
-      const html = await read(folder, 'index.html')
-      const css = await read(folder, 'styles.css').catch(() => '')
-      return { html: masked(html), css: masked(css) }
+    case 'preview': return { entry: await preview.entry(folder) }
+    case 'openPreview': {
+      const page = await preview.entry(folder)
+      if (page) await shell.openPath(path.join(folder, page))
+      return
     }
     case 'answer': waiting?.resolve(value === true); waiting = null; return
     case 'stop': waiting?.resolve(false); waiting = null; resetTools(); await chat.close(); return
@@ -316,13 +320,18 @@ async function invoke(action, value) {
   }
 }
 app.whenReady().then(async () => {
+  preview.servePreview(() => folder)
+  if (process.platform === 'darwin') app.dock.setIcon(path.join(__dirname, 'icon.png'))
   createSample()
   if (demo) useFolder(sample)
-  win = new BrowserWindow({ title: 'RETRO CODE', width: 1440, height: 900, minWidth: 1024, minHeight: 660,
-    frame: false, show: false, backgroundColor: '#15110D', useContentSize: true,
+  win = new BrowserWindow({ title: 'Gift Code', width: 1440, height: 900, minWidth: 1024, minHeight: 660,
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 } } : { frame: false }),
+    icon: path.join(__dirname, 'icon.png'), show: false, backgroundColor: prefs.mode === 'dark' ? '#000000' : '#FFFFFF', useContentSize: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false } })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', e => e.preventDefault())
+  // The Preview pane may only show the open folder's own pages
+  win.webContents.on('will-frame-navigate', e => { if (!e.isMainFrame && !e.url.startsWith(preview.scheme + ':')) e.preventDefault() })
   win.webContents.session.setPermissionRequestHandler((_, __, respond) => respond(false))
   ipcMain.handle('retro', async (event, action, value) => {
     if (event.senderFrame !== win.webContents.mainFrame) return

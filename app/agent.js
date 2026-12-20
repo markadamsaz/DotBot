@@ -39,7 +39,7 @@ async function reader({ userData, folder, source, model, env, onEvent, tools }) 
     rpc.initialized()
     const session = await rpc.request('thread/start', {
       cwd: folder, model: provider.model, modelProvider: provider.id, sandbox: 'read-only', approvalPolicy: 'never',
-      ephemeral: true, baseInstructions: 'You are RETRO CODE in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
+      ephemeral: true, baseInstructions: 'You are Gift Code in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
       dynamicTools: [{ type: 'function', name: 'read_file', description: 'Read a relative path', deferLoading: false,
         inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false } }]
     })
@@ -88,9 +88,25 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
     cancelled = false
     limit = null
     const env = environment()
+    let thoughts = ''
     const onEvent = (method, p) => {
       if (cancelled) return
       const item = p?.item
+      // Live activity: tell the chat what the model is doing right now
+      if (method === 'item/reasoning/textDelta' || method === 'item/reasoning/summaryTextDelta') {
+        thoughts = (thoughts + (p.delta || '')).slice(-400)
+        emit('activity', { phase: 'thinking', detail: thoughts })
+      }
+      if (method === 'item/agentMessage/delta') emit('activity', { phase: 'reply' })
+      if (method === 'item/started' && item?.type === 'reasoning') { thoughts = ''; emit('activity', { phase: 'thinking' }) }
+      if (method === 'item/started' && item?.type === 'dynamicToolCall') {
+        const args = typeof item.arguments === 'string' ? (() => { try { return JSON.parse(item.arguments) } catch { return {} } })() : item.arguments || {}
+        if (item.tool === 'write_file') emit('activity', { phase: 'writing', detail: args.path || '' })
+        if (item.tool === 'run_command') emit('activity', { phase: 'running', detail: args.command || '' })
+      }
+      if (method === 'item/started' && item?.type === 'commandExecution') emit('activity', { phase: 'running', detail: item.command || '' })
+      if (method === 'item/commandExecution/outputDelta') emit('activity', { phase: 'running', output: p.delta || '' })
+      if (method === 'item/completed' && ['agentMessage', 'dynamicToolCall', 'commandExecution', 'fileChange'].includes(item?.type)) emit('activity', { phase: 'working' })
       if (method === 'item/agentMessage/delta') emit('delta', p.delta)
       if (method === 'item/completed' && item.type === 'agentMessage') {
         remember('Assistant', item.text)
@@ -155,6 +171,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       const prior = resume && history ? 'Previous conversation:\n' + history + '\nCurrent request:\n' : ''
       resume = false
       remember('User', text)
+      emit('activity', { phase: 'thinking' })
       try { await engine.turn(prior + text + '\n\nWorkspace entries: ' + JSON.stringify(files) + context) }
       catch (e) { if (!limit) throw e }
     } finally {

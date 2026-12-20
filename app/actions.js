@@ -1,6 +1,6 @@
 function ripple(selector) {
   const rect = $(selector)?.getBoundingClientRect()
-  if (rect) DotField.ripple(rect.x + rect.width / 2, rect.y + rect.height / 2)
+  if (rect) window.DotField?.ripple?.(rect.x + rect.width / 2, rect.y + rect.height / 2)
 }
 let audio
 function clickSound() {
@@ -145,8 +145,10 @@ async function act(action, v = '') {
     case 'attach':
       attachment = attachment ? null : await call('attach')
       return renderChat()
-    case 'skipPreview': previewPending = false; return renderMessages()
-    case 'preview': previewPending = false; renderMessages(); return preview()
+    case 'preview': return preview()
+    case 'tab': return v === 'preview' ? preview() : setTab(v)
+    case 'reloadPreview': return refreshPreview(false, true)
+    case 'openPreview': return call('openPreview')
   }
 }
 function run(action, value) { act(action, value).catch(e => toast(e.message)) }
@@ -226,7 +228,6 @@ async function boot() {
   retro.listen(update)
   appearance()
   show(state.source ? 'folder' : 'setup')
-  DotField.start($('#field'))
   await call('scan', 'all')
 }
-boot().catch(() => toast('Could not load RETRO CODE. Restart to try again.'))
+boot().catch(() => toast('Could not load Gift Code. Restart to try again.'))

@@ -1,4 +1,4 @@
-/* RETRO CODE v4: v3 tokens, with the SHAPES of the locked retro kit (retro.css .win, .win-bar, .win-box, .win-btn, .win-scroll, .chip, .recess, .seam)
+/* Gift Code v4: v3 tokens, with the SHAPES of the locked retro kit (retro.css .win, .win-bar, .win-box, .win-btn, .win-scroll, .chip, .recess, .seam)
    with softer grain. Loaded after retro-code.css. */
 
 [data-mode="dark"] {
@@ -122,7 +122,8 @@ kbd { border-radius: 2px; border: 1.5px solid var(--frame); box-shadow: 0 2px 0 
 [data-mode="light"] .paper { box-shadow: 5px 5px 0 var(--k-ink); }
 .diff { border-radius: 4px; }
 .fcard { border-radius: 10px; }
-.diff .dh { border-bottom: 2px solid var(--k-ink); background: color-mix(in oklab, var(--k-cream), var(--k-ink) 6%); border-radius: 2px 2px 0 0; }
+.diff .dh { border-bottom: 2px solid var(--k-ink); background: color-mix(in oklab, var(--k-cream), var(--k-ink) 6%); border-radius: 2px 2px 0 0;
+ }
 
 .diff .dh > * { background: color-mix(in oklab, var(--k-cream), var(--k-ink) 6%); padding: 0 6px; }
 .diff .dh .sp { background: none; }

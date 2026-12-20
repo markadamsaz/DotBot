@@ -8,7 +8,7 @@ const { search } = require('./search');
 function defaultUserData() {
   const root = process.platform === 'darwin' ? path.join(os.homedir(), 'Library/Application Support')
     : process.env.APPDATA || process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
-  return path.join(root, 'RETRO CODE');
+  return path.join(root, 'Gift Code');
 }
 
 function how_to_connect({ source }) {

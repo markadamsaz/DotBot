@@ -13,7 +13,7 @@ const presets = {
   cloudflare: { name: 'Cloudflare Workers AI', base: 'https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1', key: 'CLOUDFLARE_API_TOKEN', mode: 'bridge' },
   huggingface:{ name: 'Hugging Face', base: 'https://router.huggingface.co/v1', key: 'HF_TOKEN', mode: 'native-first' },
   // Optional paid-plan path: the engine's built-in OpenAI provider, signed in by Codex's own ChatGPT login.
-  // RETRO CODE never handles the token. Never offered by keep_free.
+  // Gift Code never handles the token. Never offered by keep_free.
   codex:      { name: 'Your ChatGPT plan (Codex)', mode: 'codex-plan', paid: true }
 };
 

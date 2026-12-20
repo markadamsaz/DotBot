@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 
 async function run() {
   const root = path.resolve(__dirname, '..')
-  const profile = path.join(process.env.APPDATA || os.tmpdir(), 'RETRO CODE', 'tools-' + Date.now())
+  const profile = path.join(process.env.APPDATA || os.tmpdir(), 'Gift Code', 'tools-' + Date.now())
   const env = { ...process.env }
   for (const k of Object.keys(env)) if (/key|token|secret|password/i.test(k)) delete env[k]
   const app = await _electron.launch({ args: [root, '--demo', '--user-data-dir=' + profile], env })

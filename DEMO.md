@@ -1,4 +1,4 @@
-# RETRO CODE by Hyrum Hurst
+# Gift Code
 
 ## Before filming
 
@@ -15,7 +15,7 @@ Warm up a local model before filming. For the online take, connect your own key 
 | 15–30 s | Type “Make this a website about my dog Biscuit. Use index.html and styles.css.” Show the file edits arriving. |
 | 30–40 s | Inspect the diff. Approve **Open preview** and show the dog page. Skip unrelated shell commands. |
 | 40–53 s | Ask “Is there a better free model right now?” Use **/free** to run both Finder tools and show today's cards. |
-| 53–60 s | Show the privacy and limits rows. Finish on the model picker or the RETRO CODE wordmark. |
+| 53–60 s | Show the privacy and limits rows. Finish on the model picker or the Gift Code wordmark. |
 
 ## Reset
 

@@ -1,6 +1,14 @@
 const displayText = text => state.demo ? text.replace(/(?:[a-z]:)?[\\/]+(?:users|home)[\\/]+[^\\/\s"']+/ig, '~') : text
 let messages = [], changes = [], currentFile = 0, attachment, busy = false, approval, draft = '', previewPending = false
 let checklist, toolBusy = false, progressText = ''
+// Live activity, collapsible commands and the Preview pane
+let activity = null, activitySince = 0, activityTimer, lastOutput = ''
+let rightTab = 'preview', previewEntry = null, previewStamp = Date.now()
+const openSteps = new Set()
+let approvalOpen = false
+const LONG = 64
+const isLong = text => text.length > LONG || text.includes('\n')
+const firstLine = text => { const line = text.split('\n')[0]; return line.length > LONG ? line.slice(0, LONG) + '…' : line + (text.includes('\n') ? ' …' : '') }
 function checklistView(card) {
   const gate = card.needs_approval
   const heading = gate ? 'Approval needed' : card.tool === 'keep_free' ? 'Keep free' : 'Local setup'
@@ -29,6 +37,9 @@ function clearChat() {
   previewPending = false
   attachment = approval = null
   checklist = null
+  openSteps.clear()
+  approvalOpen = false
+  previewEntry = null
 }
 function renderChat() {
   $('.composer .in').value = draft
@@ -36,23 +47,34 @@ function renderChat() {
   $('.composer .attach').textContent = attachment ? '× ' + attachment : '@ file'
   renderMessages(true)
   renderChanges()
+  renderActivity()
+  refreshPreview(false)
   $('.composer .in').focus()
+}
+function stepView(text, i) {
+  const kind = text.startsWith('Edited') ? 'write-file' : 'run-command'
+  if (!isLong(text)) return `<div class="step">${icon(kind)}<span class="clip">${esc(text)}</span></div>`
+  return `<details class="step fold" data-step="${i}" ${openSteps.has(i) ? 'open' : ''}><summary>${icon(kind)}<span class="clip">${esc(firstLine(text))}</span><span class="more">Show</span></summary><pre>${esc(text)}</pre></details>`
+}
+function commandView(command) {
+  if (!isLong(command)) return `<code>${esc(command)}</code>`
+  const lines = command.split('\n').length
+  return `<details class="cmd" ${approvalOpen ? 'open' : ''}><summary><code class="clip">${esc(firstLine(command))}</code>
+    <span class="more">${lines > 1 ? lines + ' lines · ' : ''}${approvalOpen ? 'Hide' : 'Show full command'}</span></summary><pre>${esc(command)}</pre></details>`
 }
 const messageText = text => esc(text).replace(/`([^`\n]+)`/g, '<code>$1</code>')
 function renderMessages(force = false) {
   const list = $('.msgs')
   if (!list) return
   const bottom = list.scrollHeight - list.clientHeight - list.scrollTop < 60
-  list.innerHTML = messages.map(m => m.role === 'step' ? `<div class="step">${icon(m.text.startsWith('Edited') ? 'write-file' : 'run-command')}${esc(m.text)}</div>` :
+  list.innerHTML = messages.map((m, i) => m.role === 'step' ? stepView(m.text, i) :
     `<div class="${m.role}">${messageText(m.text)}${m.stream ? '<span class="caret"></span>' : ''}</div>`).join('') ||
     `<div class="welcome"><h2>What should we build?</h2><p>${state.permission === 'read' ? 'Ask about a file in this folder.' : 'Describe a change or attach a file to get started.'}</p>
     ${state.demo ? button('Make this a website about my dog', 'dog') : ''}</div>`
-  if (!busy && previewPending) list.innerHTML += '<div class="paper approve"><div class="q"><span class="idx">Preview ready</span><b>Open index.html in a sandbox?</b></div>' + button('Skip', 'skipPreview') + button('Open preview', 'preview', '', 'btn go') + '</div>'
   if (checklist) list.innerHTML += checklistView(checklist)
   if (approval) list.innerHTML += `<div class="paper approve"><div class="q"><span class="idx">Approval needed</span>
-    <b>${approval.outside ? 'This may access files outside the folder' : 'Run this command?'}</b><code>${esc(approval.command)}</code></div>
+    <b>${approval.outside ? 'This may access files outside the folder' : 'Run this command?'}</b>${commandView(approval.command)}</div>
     ${button('Skip', 'answer', 'no')}${button('Run once', 'answer', 'yes', 'btn go')}</div>`
-  else if (busy && !messages.at(-1)?.stream) list.innerHTML += `<div class="thinking">${icon('working')} Waiting for ${esc(provider(state.source))}…</div>`
   else if (!busy && !checklist) list.innerHTML += `<div class="line">${button(icon('free') + 'Let it find the rest', 'agentFree', '', 'link')}
     ${button('Local setup', 'toolStart', '/setup', 'link')}${button('Hardware', 'toolStart', '/hardware', 'link')}${button('Keep free', 'toolStart', '/keep', 'link')}
     ${button('Preview page', 'preview', '', 'link')}</div>`
@@ -112,19 +134,29 @@ async function send(text) {
   attachment = null
   if (screen === 'chat') renderChat()
   chromeUI()
+  startActivity()
   try {
     await call('turn', { text, attach })
-    if (text !== '/free' && state.demo && changes.length) previewPending = true
   } catch (error) { messages.push({ role: 'a', text: error.message }) }
   finally {
     busy = false
     approval = null
+    stopActivity()
     if (messages.at(-1)) messages.at(-1).stream = false
     renderMessages()
     renderChanges()
+    refreshPreview(false)
   }
 }
 function agentEvent(type, value) {
+  if (type === 'activity') {
+    if (value.output) lastOutput = value.output.trim().split('\n').filter(Boolean).at(-1) || lastOutput
+    else {
+      if (value.phase !== activity?.phase || value.detail !== activity?.detail) { if (value.phase !== 'running') lastOutput = '' }
+      activity = { ...activity, ...value }
+    }
+    return renderActivity()
+  }
   if (type === 'toolProgress') {
     progressText = value
     const status = $('.checklist [role=status]')
@@ -142,8 +174,9 @@ function agentEvent(type, value) {
     renderMessages(true)
     return
   }
-  if (type === 'approval') { approval = value; if (screen !== 'chat') show('chat') }
-  if (type === 'changes') { changes = value; renderChanges(); ripple('.changes') }
+  if (type === 'approval') { approval = value; approvalOpen = false; if (screen !== 'chat') show('chat'); renderActivity() }
+  // New edits during a turn jump to the Preview. Keep/Undo afterwards only reloads it.
+  if (type === 'changes') { changes = value; renderChanges(); refreshPreview(busy, true) }
   if (type === 'step') { messages.push({ role: 'step', text: value }); ripple('.composer') }
   if (type === 'stream' || type === 'answer') {
     if (!messages.at(-1)?.stream) messages.push({ role: 'a', text: '' })
@@ -177,7 +210,88 @@ function agentEvent(type, value) {
   if (type === 'step') $$('.msgs .step').at(-1)?.classList.add('arrive')
 }
 async function preview() {
-  const { html, css } = await call('preview')
-  openPopup('preview', 'Local preview', '<iframe title="Preview" sandbox></iframe>')
-  $('iframe', modal).srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>${css}</style>${html}`
+  rightTab = 'preview'
+  await refreshPreview(false, true)
 }
+
+// ---------- Live activity bar ----------
+function startActivity() {
+  activity = { phase: 'thinking' }
+  activitySince = Date.now()
+  lastOutput = ''
+  clearInterval(activityTimer)
+  activityTimer = setInterval(() => { const t = $('.activity .t'); if (t) t.textContent = elapsed() }, 1000)
+  renderActivity()
+}
+function stopActivity() {
+  clearInterval(activityTimer)
+  activity = null
+  renderActivity()
+}
+function elapsed() {
+  const s = Math.max(0, Math.round((Date.now() - activitySince) / 1000))
+  return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'
+}
+function activityLabel() {
+  if (approval) return ['Waiting for your OK', '']
+  const { phase, detail = '' } = activity || {}
+  const said = messages.filter(m => m.role === 'a').at(-1)?.text || ''
+  if (phase === 'thinking') return ['Thinking', detail.replace(/\s+/g, ' ').trim().slice(-160)]
+  if (phase === 'reply') return ['Writing a reply', '']
+  if (phase === 'writing') return ['Writing ' + (detail || 'files'), '']
+  if (phase === 'running') return ['Running a command', detail]
+  if (/\b(creat|build|writ|add|updat|edit|chang|mak|fix|implement|generat)/i.test(said)) return ['Writing code', 'Big files can take a minute with free models']
+  return ['Working on the next step', '']
+}
+function renderActivity() {
+  const el = $('.activity')
+  if (!el) return
+  if (!busy || !activity) { el.hidden = true; el.innerHTML = ''; return }
+  const [label, detail] = activityLabel()
+  el.hidden = false
+  el.innerHTML = `<span class="dot"></span><b class="lbl">${esc(label)}…</b><span class="t">${elapsed()}</span>
+    ${detail ? `<span class="d clip ${activity?.phase === 'running' ? 'mono' : ''}">${esc(detail)}</span>` : ''}
+    ${lastOutput ? `<span class="d clip mono out">${esc(lastOutput)}</span>` : ''}`
+}
+
+// ---------- Preview pane ----------
+function setTab(tab) {
+  rightTab = tab
+  const pane = $('.rightpane')
+  if (!pane) return
+  pane.dataset.tab = tab
+  for (const b of $$('.rtab', pane)) b.classList.toggle('on', b.dataset.v === tab)
+  const count = $('.rcount', pane)
+  if (count) count.textContent = changes.length ? String(changes.length) : ''
+}
+async function refreshPreview(changed, reload = changed) { // changed: switch to the Preview tab
+  const pane = $('.rightpane .preview')
+  if (!pane) return
+  let found = null
+  try { found = (await call('preview')).entry } catch {}
+  if (changed && found) rightTab = 'preview'
+  else if (!found && changes.length && rightTab === 'preview' && !previewEntry) rightTab = 'changes'
+  if (reload || found !== previewEntry || !$('iframe', pane)) previewStamp = Date.now()
+  const same = found === previewEntry && $('iframe', pane)
+  previewEntry = found
+  $('.rightpane .rpath').textContent = found || ''
+  $$('.rightpane .ricon').forEach(b => { b.disabled = !found })
+  if (!$('.rightpane .ricon').innerHTML) {
+    const [r, o] = $$('.rightpane .ricon'); r.innerHTML = icon('reload'); o.innerHTML = icon('external')
+  }
+  if (!found) {
+    pane.innerHTML = `<div class="empty">${icon('preview')}<b>No preview yet</b><p>When it builds a web page, it shows up here automatically.</p></div>`
+  } else {
+    const src = 'gcpreview://app/' + found.split('/').map(encodeURIComponent).join('/') + '?v=' + previewStamp
+    if (same) { if (reload) $('iframe', pane).src = src }
+    else pane.innerHTML = `<iframe title="Preview of ${esc(found)}" sandbox="allow-scripts allow-forms allow-modals" src="${src}"></iframe>`
+  }
+  setTab(rightTab)
+}
+// Remember which long commands the person opened, across re-renders
+document.addEventListener('toggle', e => {
+  const d = e.target
+  if (!(d instanceof HTMLDetailsElement)) return
+  if (d.matches('.step.fold')) { const i = Number(d.dataset.step); d.open ? openSteps.add(i) : openSteps.delete(i); $('.more', d).textContent = d.open ? 'Hide' : 'Show' }
+  if (d.matches('.approve .cmd')) { approvalOpen = d.open; $('.more', d).textContent = d.open ? 'Hide' : 'Show full command' }
+}, true)

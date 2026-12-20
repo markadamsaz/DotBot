@@ -1,13 +1,13 @@
 {
-  "name": "retro-code",
-  "productName": "RETRO CODE",
+  "name": "gift-code",
+  "productName": "Gift Code",
   "version": "0.1.0",
   "description": "Pick a folder and chat with a free model to edit your files.",
-  "author": "Hyrum Hurst",
   "license": "Apache-2.0",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
+    "postinstall": "node scripts/brand-electron.js",
     "test": "node --test",
     "smoke": "node scripts/smoke.js"
   },

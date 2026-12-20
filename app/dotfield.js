@@ -1,4 +1,4 @@
-// RETRO CODE background: a calm field of blue dots on a tilted plane that waves slowly,
+// Gift Code background: a calm field of blue dots on a tilted plane that waves slowly,
 // with a small ripple near the cursor. Canvas 2D, capped at 30 fps, pauses when hidden or idle.
 (function () {
   const FPS = 30, IDLE_MS = 20000;
