@@ -2,7 +2,7 @@
 
 Gift Code
 
-1. **Download and open.** Extract the source ZIP. Install [Node.js 24](https://nodejs.org/) if needed. Open the project folder in a terminal and run `npm install`, then `npm start`.
+1. **Download and open.** Extract the source ZIP. Install [Node.js 24](https://nodejs.org/) if needed. Open the project folder in a terminal and run `npm install`, then `npm start`. On a Mac, `npm install` also puts a **Gift Code** app in the project folder: double-click it (or drag it to the Dock) to open Gift Code without a terminal next time.
 2. **Pick a model.** Choose **OpenRouter** and click **Get a free key**. Create your own key on the provider's site. Paste it into the password field in Gift Code, pick a zero-price model with tools, then click **Use model**. Never put a key in chat. Settings lets you replace it later. Only the last four characters are shown.
 3. **Choose a folder.** Pick a new folder for your website or open the sample. Leave **Ask me first** selected. Click **Continue**, choose your look, then **Start chat**.
 4. **Ask for a dog website.** Try “Make me a simple website about my dog Biscuit. Put the page in index.html and the styles in styles.css.” Read any command before approving it. Edits are written as they happen. Use the file tabs to inspect each diff. **Keep** accepts the file and **Undo** restores its earlier contents. **Preview page** opens a static preview.

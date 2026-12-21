@@ -35,7 +35,39 @@ const iconFile = run('plutil', ['-extract', 'CFBundleIconFile', 'raw', plist]).t
 run('iconutil', ['-c', 'icns', iconset, '-o', path.join(contents, 'Resources', iconFile.endsWith('.icns') ? iconFile : iconFile + '.icns')])
 fs.rmSync(path.dirname(iconset), { recursive: true, force: true })
 
-// Editing Info.plist breaks Electron's ad-hoc signature, so sign it again (ad-hoc, local only)
+// Give the bundle a built-in app folder that starts Gift Code. Without it, double-clicking the
+// bundle (Dock, Finder, Spotlight) opens Electron's own welcome screen instead of this project.
+// Electron always prefers Resources/app, so `npm start` goes through the same launcher.
+const shim = path.join(contents, 'Resources/app')
+fs.rmSync(shim, { recursive: true, force: true })
+fs.mkdirSync(shim)
+const pkg = require(path.join(root, 'package.json'))
+fs.writeFileSync(path.join(shim, 'package.json'), JSON.stringify({ name: pkg.name, productName: pkg.productName, version: pkg.version, main: 'launch.js' }, null, 2) + '\n')
+fs.writeFileSync(path.join(shim, 'launch.js'), `// Written by scripts/brand-electron.js. Starts Gift Code from the project this bundle lives in.
+const { execFileSync } = require('node:child_process')
+const os = require('node:os')
+const path = require('node:path')
+// <project>/node_modules/electron/dist/Gift Code.app/Contents/Resources/app
+const root = path.resolve(__dirname, '../../../../../../..')
+// Opened from the Dock or Finder: no terminal, so start in the home folder and pick up
+// the PATH the user's shell would have (Homebrew, Ollama, Node and so on)
+if (!process.env.TERM_PROGRAM && !process.env.npm_lifecycle_event) {
+  if (process.cwd() === '/') process.chdir(os.homedir())
+  try {
+    const out = execFileSync(process.env.SHELL || '/bin/zsh', ['-ilc', 'printf "__PATH__%s__PATH__" "$PATH"'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] })
+    const found = /__PATH__(.*)__PATH__/.exec(out)
+    if (found && found[1]) process.env.PATH = found[1]
+  } catch {}
+}
+require(path.join(root, 'app/main.js'))
+`)
+
+// A double-clickable shortcut in the project folder (also fine to drag to the Dock)
+const shortcut = path.join(root, 'Gift Code.app')
+try { if (fs.lstatSync(shortcut).isSymbolicLink()) fs.unlinkSync(shortcut) } catch {}
+if (!fs.existsSync(shortcut)) fs.symlinkSync(path.relative(root, bundle), shortcut)
+
+// Editing the bundle breaks Electron's ad-hoc signature, so sign it again (ad-hoc, local only)
 run('codesign', ['--force', '--deep', '--sign', '-', bundle])
 run('touch', [bundle])
 // Tell macOS to re-read the bundle so the Dock doesn't keep a cached "Electron" name
