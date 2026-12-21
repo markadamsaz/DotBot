@@ -1,9 +1,11 @@
 # Releasing the Mac app
 
 `npm run dist` builds `dist/DotBot-<version>-arm64.dmg`: a window with the DotBot app and an
-Applications shortcut, so people drag the app across to install it.
+Applications shortcut, so people drag the app across to install it. No Apple Developer account is
+needed: the app gets a free local (ad-hoc) signature. Never ship it with no signature at all, or
+macOS can call the download "damaged" and offer no way to open it.
 
-## Signing and notarizing (needed for the normal "downloaded from the Internet" prompt)
+## Optional: signing and notarizing (needed for the normal "downloaded from the Internet" prompt)
 
 Without this, macOS blocks the downloaded app with "Apple could not verify…", and people have to
 allow it in System Settings → Privacy & Security → Open Anyway. With it, they see the usual
@@ -23,7 +25,7 @@ Each release, in a terminal:
 export APPLE_ID="your Apple ID email"
 export APPLE_APP_SPECIFIC_PASSWORD="the app-specific password"
 export APPLE_TEAM_ID="your Team ID"
-npm run dist
+npm run dist:signed
 ```
 
 electron-builder finds the Developer ID certificate, signs everything with the hardened runtime
