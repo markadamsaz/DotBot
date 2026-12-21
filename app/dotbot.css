@@ -1,4 +1,4 @@
-/* Gift Code theme: clean, minimal, Apple-style. White or black, with Apple blue.
+/* DotBot theme: clean, minimal, Apple-style. White or black, with Apple blue.
    Loaded last, so it overrides the retro stylesheets before it.
    To change the brand colour, edit --accent in the two blocks just below. */
 
@@ -64,7 +64,7 @@ html .topbar { background: var(--bg); border-bottom: 1px solid var(--rule); gap:
 html .stripes { visibility: hidden; border: 0; }
 html .stripes::after { display: none; }
 html .brand { gap: 9px; color: var(--text); }
-html .brand .mark { width: 24px; height: 24px; flex: none; display: block; }
+html .brand .mark { width: 24px; height: 24px; flex: none; display: block; border-radius: 6px; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08); }
 html .brand b { font: 600 15px/1 var(--f-ui); letter-spacing: -.01em; }
 html .brand b i { color: var(--accent); }
 html .location { font: 500 13px var(--f-ui); color: var(--text-2); gap: 6px; }

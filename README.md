@@ -1,4 +1,4 @@
-# Gift Code
+# DotBot
 
 Pick a folder, chat with a model and review its file edits. Find free models from the same window.
 
@@ -17,7 +17,7 @@ Local models run on your computer. Online providers receive the prompts and file
 
 ## Licence
 
-Gift Code is licensed under [Apache-2.0](LICENSE). Built on the open-source Codex CLI by OpenAI (Apache-2.0). See the [upstream licence](third_party/codex/LICENSE), [upstream notice](third_party/codex/NOTICE) and [project notice](NOTICE).
+DotBot is licensed under [Apache-2.0](LICENSE). Built on the open-source Codex CLI by OpenAI (Apache-2.0). See the [upstream licence](third_party/codex/LICENSE), [upstream notice](third_party/codex/NOTICE) and [project notice](NOTICE).
 
 Not affiliated with OpenAI.
 

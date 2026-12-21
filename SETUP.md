@@ -1,16 +1,16 @@
 # Five minutes to your first edit
 
-Gift Code
+DotBot
 
-1. **Download and open.** Extract the source ZIP. Install [Node.js 24](https://nodejs.org/) if needed. Open the project folder in a terminal and run `npm install`, then `npm start`. On a Mac, `npm install` also puts a **Gift Code** app in the project folder: double-click it (or drag it to the Dock) to open Gift Code without a terminal next time.
-2. **Pick a model.** Choose **OpenRouter** and click **Get a free key**. Create your own key on the provider's site. Paste it into the password field in Gift Code, pick a zero-price model with tools, then click **Use model**. Never put a key in chat. Settings lets you replace it later. Only the last four characters are shown.
+1. **Download and open.** Extract the source ZIP. Install [Node.js 24](https://nodejs.org/) if needed. Open the project folder in a terminal and run `npm install`, then `npm start`. On a Mac, `npm install` also puts a **DotBot** app in the project folder: double-click it (or drag it to the Dock) to open DotBot without a terminal next time.
+2. **Pick a model.** Choose **OpenRouter** and click **Get a free key**. Create your own key on the provider's site. Paste it into the password field in DotBot, pick a zero-price model with tools, then click **Use model**. Never put a key in chat. Settings lets you replace it later. Only the last four characters are shown.
 3. **Choose a folder.** Pick a new folder for your website or open the sample. Leave **Ask me first** selected. Click **Continue**, choose your look, then **Start chat**.
 4. **Ask for a dog website.** Try “Make me a simple website about my dog Biscuit. Put the page in index.html and the styles in styles.css.” Read any command before approving it. Edits are written as they happen. Use the file tabs to inspect each diff. **Keep** accepts the file and **Undo** restores its earlier contents. **Preview page** opens a static preview.
 5. **Find more models.** Open **Find free**, press Ctrl K and choose **Find free models now**, or send `/free`. Select a card for details or connect directly from the table. A tool tag describes provider evidence. A harness-verified tag means the model succeeded at a real file tool call on this installation.
 
 ## No account with Ollama
 
-Install [Ollama](https://ollama.com/download) and run a local model with tool support. For example, if your machine has room, run `ollama pull qwen3-vl:8b-instruct` in a terminal. The download may take longer than five minutes. With Ollama running, reopen Gift Code or retry the check. Select **Ollama** and choose a model. Continue from step 3.
+Install [Ollama](https://ollama.com/download) and run a local model with tool support. For example, if your machine has room, run `ollama pull qwen3-vl:8b-instruct` in a terminal. The download may take longer than five minutes. With Ollama running, reopen DotBot or retry the check. Select **Ollama** and choose a model. Continue from step 3.
 
 Local inference keeps chat on the PC. Finder still requests public catalogs and feeds. If a service is unavailable, open **All checks** to retry. Feed cooldowns still apply.
 

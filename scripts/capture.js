@@ -12,9 +12,9 @@ const pass = process.argv.find(arg => /^--pass=[1-5]$/.test(arg))?.split('=')[1]
 const before = process.argv.includes('--before')
 const output = path.resolve(root, '../captures/app', pass ? 'pass-' + pass : '.', before ? 'before' : pass ? 'after' : '.')
 fs.mkdirSync(output, { recursive: true })
-const profile = path.join(process.env.APPDATA || os.tmpdir(), 'Gift Code', 'capture-' + Date.now())
+const profile = path.join(process.env.APPDATA || os.tmpdir(), 'DotBot', 'capture-' + Date.now())
 function sample(name, from, to) {
-  const before = fs.readFileSync(path.join(root, 'demo/gift-code-demo', name), 'utf8')
+  const before = fs.readFileSync(path.join(root, 'demo/dotbot-demo', name), 'utf8')
   return { name, hunks: structuredPatch(name, name, before, before.replace(from, to)).hunks }
 }
 async function capture() {

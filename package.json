@@ -1,6 +1,6 @@
 {
-  "name": "gift-code",
-  "productName": "Gift Code",
+  "name": "dotbot",
+  "productName": "DotBot",
   "version": "0.1.0",
   "description": "Pick a folder and chat with a free model to edit your files.",
   "license": "Apache-2.0",
@@ -26,8 +26,8 @@
     "playwright-core": "1.66.1"
   },
   "build": {
-    "appId": "com.markadamsaz.giftcode",
-    "productName": "Gift Code",
+    "appId": "com.markadamsaz.dotbot",
+    "productName": "DotBot",
     "copyright": "Copyright © 2026 Mark Adams",
     "asar": false,
     "directories": {
@@ -65,8 +65,8 @@
       ]
     },
     "dmg": {
-      "title": "Gift Code",
-      "artifactName": "Gift-Code-${version}-${arch}.dmg",
+      "title": "DotBot",
+      "artifactName": "DotBot-${version}-${arch}.dmg",
       "window": {
         "width": 540,
         "height": 380

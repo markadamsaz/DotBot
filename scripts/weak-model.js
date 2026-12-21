@@ -17,7 +17,7 @@ const dir = path.resolve(__dirname, '../../captures/tools')
 fs.mkdirSync(dir, { recursive: true })
 const report = path.join(dir, 'weak-model.md')
 const append = line => fs.appendFileSync(report, line + '\n')
-const root = path.join(process.env.APPDATA || os.tmpdir(), 'Gift Code', 'weak-model')
+const root = path.join(process.env.APPDATA || os.tmpdir(), 'DotBot', 'weak-model')
 fs.mkdirSync(root, { recursive: true })
 const userData = fs.mkdtempSync(path.join(root, 'round-'))
 async function trial(model, task) {
@@ -85,7 +85,7 @@ async function trial(model, task) {
   return { order, ended, note: note + (answer ? '' : ' (no reply)'), trace: trace.join(', ') || 'None' }
 }
 async function main() {
-  if (!fs.existsSync(report)) append('# Gift Code weak-model trials\n')
+  if (!fs.existsSync(report)) append('# DotBot weak-model trials\n')
   append('\n## ' + (process.argv[2] || 'Round') + ' (' + new Date().toISOString() + ')\n')
   prompts.forEach((prompt, i) => append((i + 1) + '. "' + prompt + '"'))
   append('\nOne unassisted engine turn per fresh thread. The first tool must match the task and no other tool may be called. A visible result or completed card counts even without prose. Setup clicks coding, 10 GB (first available size if space is limited), balanced and the first recommendation, stopping at pull approval. Recovery injects HTTP 429 into the checklist and clicks the first local option in memory. No command approvals, installs or pulls.\n')

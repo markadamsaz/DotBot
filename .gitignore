@@ -1,5 +1,5 @@
 node_modules/
 .env*
 *.log
-/Gift Code.app
+/DotBot.app
 dist/

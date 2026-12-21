@@ -230,4 +230,4 @@ async function boot() {
   show(state.source ? 'folder' : 'setup')
   await call('scan', 'all')
 }
-boot().catch(() => toast('Could not load Gift Code. Restart to try again.'))
+boot().catch(() => toast('Could not load DotBot. Restart to try again.'))

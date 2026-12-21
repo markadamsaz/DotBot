@@ -1,13 +1,13 @@
 # Releasing the Mac app
 
-`npm run dist` builds `dist/Gift-Code-<version>-arm64.dmg`: a window with the Gift Code app and an
+`npm run dist` builds `dist/DotBot-<version>-arm64.dmg`: a window with the DotBot app and an
 Applications shortcut, so people drag the app across to install it.
 
 ## Signing and notarizing (needed for the normal "downloaded from the Internet" prompt)
 
 Without this, macOS blocks the downloaded app with "Apple could not verify…", and people have to
 allow it in System Settings → Privacy & Security → Open Anyway. With it, they see the usual
-"Gift Code is an app downloaded from the Internet. Are you sure you want to open it?" and click Open.
+"DotBot is an app downloaded from the Internet. Are you sure you want to open it?" and click Open.
 
 One-time setup:
 
@@ -31,7 +31,7 @@ electron-builder finds the Developer ID certificate, signs everything with the h
 Check the result with:
 
 ```bash
-spctl -a -vv "dist/mac-arm64/Gift Code.app"
+spctl -a -vv "dist/mac-arm64/DotBot.app"
 ```
 
 It should say `accepted` and `source=Notarized Developer ID`.

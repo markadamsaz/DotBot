@@ -62,7 +62,7 @@ async function startEngine(options) {
     const home = await writeConfig(provider, bridge?.base ?? provider.base, userData, policy, channel?.address);
     rpc = connect(server(cwd, environment(home, provider.key, env)), event, toolHandler({ cwd, onApproval, onEvent, policy }));
     await rpc.request('initialize', {
-      clientInfo: { name: 'retro-code', title: 'Gift Code', version: require('../package.json').version },
+      clientInfo: { name: 'retro-code', title: 'DotBot', version: require('../package.json').version },
       capabilities: { experimentalApi: true, requiredHumanApproval: true, requestAttestation: false }
     });
     rpc.initialized();
@@ -70,7 +70,7 @@ async function startEngine(options) {
       cwd, model: provider.model, modelProvider: provider.id, approvalPolicy: policy,
       sandbox: 'workspace-write', ephemeral: true,
       dynamicTools,
-      baseInstructions: 'You are Gift Code, a coding assistant. Use write_file for edits and run_command for shell commands. ' +
+      baseInstructions: 'You are DotBot, a coding assistant. Use write_file for edits and run_command for shell commands. ' +
         finderInstructions + ' Complete the task, then reply concisely.'
     });
     if (session.sandbox.type !== 'workspaceWrite' || session.approvalPolicy !== policy) {

@@ -78,7 +78,7 @@ function chromeUI() {
     <div class="foot">${state.demo ? button('Demo mode', 'section', 'Appearance', 'demo') : ''}
     ${button(tile(state.source || 'setup') + `<div class="clip"><div class="m clip">${esc(modelName())}</div><div class="s">${source}</div></div>` +
       (state.source === 'openrouter' && data.left != null ? lcd(data.left) : ''), 'picker', '', 'modelchip', `title="${esc(modelName())}"`)}</div>`
-  $('.statusbar').innerHTML = `${button(permissionNames[state.permission], 'section', 'Safety', '')}<b class="clip">${state.source ? source + ' / ' + esc(modelName()) : 'Gift Code'}</b>
+  $('.statusbar').innerHTML = `${button(permissionNames[state.permission], 'section', 'Safety', '')}<b class="clip">${state.source ? source + ' / ' + esc(modelName()) : 'DotBot'}</b>
     <span>${esc(quota())}</span><span class="sp"></span>${button('Ctrl K commands', 'palette', '', '')}<span>v${esc(state.version)}</span>`
 }
 function openPopup(kind, title, body, cls = '') {
@@ -122,7 +122,7 @@ function onboard() {
   if (n === 0) renderSetup()
   if (n === 1) {
     if (state.demo) {
-      $('.drop .type').textContent = 'gift-code-demo'
+      $('.drop .type').textContent = 'dotbot-demo'
       $('.drop .btn').textContent = 'Open sample folder'
       $('.drop p').textContent = 'Demo mode keeps personal folders out of the recording.'
     }

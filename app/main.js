@@ -12,7 +12,29 @@ const { agent } = require('./agent')
 const preview = require('./preview')
 preview.registerScheme()
 
-app.setName('Gift Code')
+app.setName('DotBot')
+// The app used to be called DrawBridge, Penny Code and Gift Code: copy the newest old settings,
+// recents, engine and finder data over once. Old folders are left as they were. Keys saved in the
+// keychain under an old name can't be read back, so those are pasted again.
+{
+  const now = app.getPath('userData')
+  const old = [['DrawBridge', 'drawbridge-demo'], ['Penny Code', 'penny-code-demo'], ['Gift Code', 'gift-code-demo']]
+    .map(([name, demo]) => ({ dir: path.join(path.dirname(now), name), demo }))
+    .find(o => fs.existsSync(path.join(o.dir, 'preferences.json')))
+  if (old && !fs.existsSync(path.join(now, 'preferences.json'))) {
+    try {
+      fs.mkdirSync(now, { recursive: true })
+      for (const [from, to] of [['codex-home'], ['finder-history'], ['logs'], ['sources.json'], ['Local Storage'], [old.demo, 'dotbot-demo']]) {
+        const source = path.join(old.dir, from), target = path.join(now, to || from)
+        if (fs.existsSync(source)) { fs.rmSync(target, { recursive: true, force: true }); fs.cpSync(source, target, { recursive: true }) }
+      }
+      const swap = (text, a, b) => text.split(a).join(b)
+      let text = fs.readFileSync(path.join(old.dir, 'preferences.json'), 'utf8')
+      text = swap(text, JSON.stringify(old.dir).slice(1, -1), JSON.stringify(now).slice(1, -1))
+      fs.writeFileSync(path.join(now, 'preferences.json'), swap(text, old.demo, 'dotbot-demo'), { mode: 0o600 })
+    } catch { /* start fresh if the old data can't be copied */ }
+  }
+}
 fs.mkdirSync(app.getPath('userData'), { recursive: true })
 // Match the native canonical path used by the engine, including Windows folder redirection.
 const userData = fs.realpathSync.native(app.getPath('userData'))
@@ -24,7 +46,7 @@ const prefs = {
 const save = () => fs.writeFileSync(config, JSON.stringify(prefs), { mode: 0o600 })
 let demo = process.argv.includes('--demo') || prefs.demo
 let sounds = demo || prefs.sounds
-const sample = path.join(userData, 'gift-code-demo')
+const sample = path.join(userData, 'dotbot-demo')
 let win, folder, activeReview, selected = demo ? {} : prefs.selected || {}
 let account, login, plan = {}, usage, waiting, attachment, changing = false
 const envNames = new Set([...feeds.map(f => f.env), ...freeSources.map(k => presets[k].key), 'CLOUDFLARE_ACCOUNT_ID'].filter(Boolean))
@@ -139,7 +161,7 @@ function useFolder(dir) {
   }
 }
 function createSample() {
-  if (!fs.existsSync(sample)) fs.cpSync(path.resolve(__dirname, '../demo/gift-code-demo'), sample, { recursive: true })
+  if (!fs.existsSync(sample)) fs.cpSync(path.resolve(__dirname, '../demo/dotbot-demo'), sample, { recursive: true })
 }
 async function external(link) {
   const url = new URL(link)
@@ -245,7 +267,7 @@ async function invoke(action, value) {
   switch (action) {
     case 'boot':
       return { state: view(), data: finder.data, sources, presets, freeSources, local, closed: finder.seed,
-        feedCount: feeds.length, notice: 'Gift Code. Built on the open-source Codex CLI by OpenAI (Apache-2.0). Not affiliated with or endorsed by OpenAI.' }
+        feedCount: feeds.length, notice: 'DotBot. Built on the open-source Codex CLI by OpenAI (Apache-2.0). Not affiliated with or endorsed by OpenAI.' }
     case 'scan': finder.scan(value); return
     case 'seen': finder.seen(value.source, value.model); return
     case 'link': await external(value); return
@@ -324,7 +346,7 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin') app.dock.setIcon(path.join(__dirname, 'icon.png'))
   createSample()
   if (demo) useFolder(sample)
-  win = new BrowserWindow({ title: 'Gift Code', width: 1440, height: 900, minWidth: 1024, minHeight: 660,
+  win = new BrowserWindow({ title: 'DotBot', width: 1440, height: 900, minWidth: 1024, minHeight: 660,
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 } } : { frame: false }),
     icon: path.join(__dirname, 'icon.png'), show: false, backgroundColor: prefs.mode === 'dark' ? '#000000' : '#FFFFFF', useContentSize: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false } })

@@ -39,7 +39,7 @@ async function reader({ userData, folder, source, model, env, onEvent, tools }) 
     rpc.initialized()
     const session = await rpc.request('thread/start', {
       cwd: folder, model: provider.model, modelProvider: provider.id, sandbox: 'read-only', approvalPolicy: 'never',
-      ephemeral: true, baseInstructions: 'You are Gift Code in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
+      ephemeral: true, baseInstructions: 'You are DotBot in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
       dynamicTools: [{ type: 'function', name: 'read_file', description: 'Read a relative path', deferLoading: false,
         inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false } }]
     })
