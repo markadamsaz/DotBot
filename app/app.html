@@ -19,14 +19,13 @@
       <img class="mark" src="logo.png" alt="" draggable="false">
       <b>Dot<i>Bot</i></b>
     </div>
-    <span class="stripes"></span><div class="location"></div><span class="stripes"></span>
+    <div class="location"></div><span class="sp"></span><div class="tools"></div>
     <button class="box min" data-do="window" data-v="min" aria-label="Minimize"></button>
     <button class="box max" data-do="window" data-v="max" aria-label="Maximize or restore"></button>
     <button class="box close" data-do="window" data-v="close" aria-label="Close"></button>
   </header>
   <aside class="side"></aside>
   <main class="main" id="main"></main>
-  <footer class="statusbar"></footer>
 </div>
 <dialog class="win" id="modal"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -34,16 +33,18 @@
   <div class="chat">
     <div class="thread">
       <div class="msgs" role="log"></div>
-      <div class="activity" role="status" aria-live="polite" hidden></div>
+      <div class="perch"><div class="activity" role="status" aria-live="polite" hidden></div></div>
+      <div class="keynote" hidden></div>
       <div class="composer">
         <textarea rows="2" class="in" placeholder="Ask for a change, or type / for commands" aria-label="Message"></textarea>
         <div class="row">
-          <button class="btn ghost attach" data-do="attach">@ file</button>
-          <button class="btn ghost" data-do="agentFree">/free</button>
-          <span class="sp"></span><button class="muted mono clip" data-do="picker"></button>
+          <button class="btn ghost attach" data-do="attach" title="Attach a file"></button>
+          <button class="btn ghost perm" data-do="section" data-v="Safety" title="What DotBot may do on its own"></button>
+          <span class="sp"></span><button class="btn ghost model clip" data-do="picker" title="Switch model"></button>
           <button class="send" data-do="send" aria-label="Send"></button>
         </div>
       </div>
+      <div class="starters"></div>
     </div>
     <div class="rightpane" data-tab="preview">
       <div class="rtabs">
@@ -95,6 +96,7 @@
   <div class="settings"><div class="snav"></div><div class="body"></div></div>
 </template>
 <script src="dotfield.js"></script>
+<script src="dot.js"></script>
 <script src="renderer.js"></script>
 <script src="finder.js"></script>
 <script src="chat.js"></script>

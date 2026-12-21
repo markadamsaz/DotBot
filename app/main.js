@@ -142,8 +142,8 @@ function view() {
   })
   const allowed = Object.keys(prefs.permissions).map((dir, id) => ({ id, label: label(dir), dir }))
     .filter(r => prefs.permissions[r.dir] === 'allow' && (!demo || r.dir === sample)).map(({ id, label }) => ({ id, label }))
-  return { ...selected, folder: folder && path.basename(folder), mode: prefs.mode, motion: prefs.motion, large: prefs.large,
-    demo, sounds, permission: mode(), allowed, keys, recents, plan, usage, version: app.getVersion() }
+  return { ...selected, folder: folder && path.basename(folder), folderKey: demo ? 'demo' : folder, mode: prefs.mode, motion: prefs.motion, large: prefs.large,
+    demo, sounds, permission: mode(), allowed, keys, locked: Object.keys(prefs.vault).filter(name => !env[name]), recents, plan, usage, version: app.getVersion() }
 }
 function useFolder(dir) {
   if (!dir || !path.isAbsolute(dir) || !fs.statSync(dir).isDirectory()) throw Error('Folder unavailable')
@@ -213,7 +213,7 @@ async function update(action, value) {
   changing = true
   try {
     if (activeReview?.view().length && ['folder', 'drop', 'demo', 'reset'].includes(action)) return { error: 'Keep or undo the pending edits first.' }
-    await chat.close()
+    await chat.switchModel()
     resetTools()
     switch (action) {
       case 'account': await accountAction(value); break
@@ -230,6 +230,11 @@ async function update(action, value) {
         break
       }
       case 'drop': useFolder(value); break
+      case 'newChat':
+        if (value != null && typeof value !== 'string') throw Error('Invalid chat')
+        chat.reset(value || '')
+        attachment = null
+        break
       case 'permission':
         if (!folder || !['ask', 'allow', 'read'].includes(value)) throw Error('Choose a folder')
         prefs.permissions[folder] = value
@@ -346,6 +351,9 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin') app.dock.setIcon(path.join(__dirname, 'icon.png'))
   createSample()
   if (demo) useFolder(sample)
+  else if (selected.source && prefs.recents[0]) {
+    try { useFolder(prefs.recents[0]) } catch { /* moved or deleted: ask for a folder */ }
+  }
   win = new BrowserWindow({ title: 'DotBot', width: 1440, height: 900, minWidth: 1024, minHeight: 660,
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 } } : { frame: false }),
     icon: path.join(__dirname, 'icon.png'), show: false, backgroundColor: prefs.mode === 'dark' ? '#000000' : '#FFFFFF', useContentSize: true,
@@ -358,7 +366,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('retro', async (event, action, value) => {
     if (event.senderFrame !== win.webContents.mainFrame) return
     try { return await invoke(action, value) }
-    catch {
+    catch (error) {
+      if (action === 'turn' && error.say) return { error: masked(error.say), code: error.code }
       const messages = { select: 'Check the model, account details and system keychain.', review: 'The file changed on disk. Nothing was overwritten.',
         account: 'Sign-in unavailable or cancelled. Try again or use a device code.', turn: 'The turn stopped. Check your model and connection.',
         attach: 'Choose a small text file inside the project.', drop: 'Choose a project folder.', preview: 'Add an index.html file to preview.' }

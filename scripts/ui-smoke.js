@@ -34,7 +34,6 @@ async function run() {
     assert.ok(fs.readFileSync(file, 'utf8').includes('Biscuit'))
     assert.ok(await p.evaluate(() => data.rows.some(r => r.tags['harness-verified'])))
     await p.screenshot({ path: path.resolve(root, '../captures/app/real-turn.png') })
-    await click('[data-do=preview]')
     await p.frameLocator('iframe').locator('h1').waitFor()
     await p.keyboard.press('Escape')
     await click('[data-v=Undo]')

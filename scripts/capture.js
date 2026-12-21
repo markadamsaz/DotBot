@@ -39,9 +39,9 @@ async function capture() {
     async function shot(id, mode) {
       await wait(240)
       const info = await page.evaluate(() => {
-        const boxes = [...document.querySelectorAll('.side,.main,.page,.msgs,.center,.statusbar,.settings .body,.fcard,.src,.ftable td,.composer,.changes,.onboard,.dialogbody')]
+        const boxes = [...document.querySelectorAll('.side,.main,.page,.msgs,.center,.settings .body,.fcard,.src,.ftable td,.composer,.changes,.onboard,.dialogbody')]
         const pageBottom = document.querySelector('.page')?.getBoundingClientRect().bottom
-        return { width: innerWidth, height: innerHeight, footer: document.querySelector('.statusbar').getBoundingClientRect().bottom,
+        return { width: innerWidth, height: innerHeight, footer: document.querySelector('.app').getBoundingClientRect().bottom,
           rows: [...document.querySelectorAll('.ftable tbody tr[data-id]')].filter(el => el.getBoundingClientRect().bottom <= pageBottom).length,
           tabLines: new Set([...document.querySelectorAll('.file')].map(el => el.offsetTop)).size,
           overflow: boxes.filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className),

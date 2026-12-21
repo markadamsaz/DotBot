@@ -6,6 +6,58 @@ let activity = null, activitySince = 0, activityTimer, lastOutput = ''
 let rightTab = 'preview', previewEntry = null, previewStamp = Date.now()
 const openSteps = new Set()
 let approvalOpen = false
+let paneOpen = false, turning = null
+// Past chats stay on this computer. Demo chats are never written to disk.
+const MAX_CHATS = 40
+let chatId = crypto.randomUUID()
+let chats = (() => { try { return JSON.parse(localStorage.getItem('chats')) || [] } catch { return [] } })()
+const chatTitle = () => messages.find(m => m.role === 'u')?.text.slice(0, 60) || 'New chat'
+function storeChats() {
+  try { localStorage.setItem('chats', JSON.stringify(chats.filter(c => c.folder !== 'demo'))) } catch { /* storage full: keep this session only */ }
+}
+function saveChat() {
+  if (!messages.some(m => m.role === 'u')) return
+  const entry = { id: chatId, folder: state.folderKey, title: chatTitle(), messages: messages.map(m => ({ ...m, stream: false })) }
+  chats = [entry, ...chats.filter(c => c.id !== chatId)].slice(0, MAX_CHATS)
+  storeChats()
+}
+async function stopTurn() {
+  if (toolBusy) throw Error('Finish the current action first.')
+  if (!busy) return
+  await call('stop')
+  await turning
+}
+async function newChat() {
+  await stopTurn()
+  if (messages.length || checklist) {
+    state = await call('newChat')
+    const pending = changes // unreviewed edits belong to the folder, not the chat
+    clearChat()
+    changes = pending
+  }
+  show('chat')
+}
+async function openChat(id) {
+  if (id === chatId) return show('chat')
+  const saved = chats.find(c => c.id === id)
+  if (!saved) return
+  await stopTurn()
+  state = await call('newChat', saved.messages.filter(m => ['u', 'a'].includes(m.role))
+    .map(m => (m.role === 'u' ? 'User: ' : 'Assistant: ') + m.text).join('\n').slice(-12000))
+  const pending = changes
+  clearChat()
+  changes = pending
+  chatId = id
+  messages = saved.messages.map(m => ({ ...m }))
+  show('chat')
+}
+async function deleteChat(id) {
+  if (id === chatId) await newChat()
+  chats = chats.filter(c => c.id !== id)
+  storeChats()
+  chromeUI()
+}
+const missingKey = () => { const key = presets[state.source]?.key; return key && !state.keys[key] ? key : '' }
 const LONG = 64
 const isLong = text => text.length > LONG || text.includes('\n')
 const firstLine = text => { const line = text.split('\n')[0]; return line.length > LONG ? line.slice(0, LONG) + '…' : line + (text.includes('\n') ? ' …' : '') }
@@ -23,14 +75,14 @@ function checklistView(card) {
     <span role="status">${esc(progressText)}</span></section>`
 }
 function sessionList() {
-  if (!messages.length) {
-    const target = !state.source ? 'setup' : !state.folder ? 'folder' : 'chat'
-    return button({ setup: 'Pick a model', folder: 'Choose a folder', chat: 'New conversation' }[target], 'go', target, 'sess')
-  }
-  return button(esc(messages[0].text) + '<small>Current conversation</small>', 'go', 'chat', 'sess on')
+  const list = chats.filter(c => c.folder === state.folderKey)
+  return list.map(c => `<div class="sessrow${c.id === chatId && screen === 'chat' ? ' on' : ''}">${button(esc(c.title), 'openChat', c.id, 'sess', `title="${esc(c.title)}"`)}
+    ${button('×', 'deleteChat', c.id, 'sessx', `aria-label="Delete chat ${esc(c.title)}" title="Delete chat"`)}</div>`).join('') || '<p class="none">Your chats show up here.</p>'
 }
 function clearChat() {
   messages = []
+  chatId = crypto.randomUUID()
+  paneOpen = false
   changes = []
   currentFile = 0
   draft = ''
@@ -43,8 +95,14 @@ function clearChat() {
 }
 function renderChat() {
   $('.composer .in').value = draft
-  $('.composer .mono').textContent = modelName() + (state.source === 'codex' ? ' · paid plan' : '')
-  $('.composer .attach').textContent = attachment ? '× ' + attachment : '@ file'
+  $('.composer .model').textContent = modelName().split('/').pop() + (state.source === 'codex' ? ' · paid plan' : '')
+  $('.composer .attach').innerHTML = attachment ? '× ' + esc(attachment) : icon('new')
+  $('.composer .perm').textContent = permissionNames[state.permission]
+  if (!$('.perch .buddy')) $('.perch').insertAdjacentHTML('afterbegin', dotGuy())
+  const key = missingKey(), note = $('.keynote')
+  note.hidden = !key
+  if (key) note.innerHTML = `<span>${state.locked.includes(key) ? 'Your saved ' + esc(provider(state.source)) + ' key was locked to the app\'s old name. Paste it once more.'
+    : 'Add your ' + esc(provider(state.source)) + ' key to start chatting.'}</span>${button('Paste key', 'fixKey', '', 'btn go')}`
   renderMessages(true)
   renderChanges()
   renderActivity()
@@ -62,22 +120,51 @@ function commandView(command) {
   return `<details class="cmd" ${approvalOpen ? 'open' : ''}><summary><code class="clip">${esc(firstLine(command))}</code>
     <span class="more">${lines > 1 ? lines + ' lines · ' : ''}${approvalOpen ? 'Hide' : 'Show full command'}</span></summary><pre>${esc(command)}</pre></details>`
 }
-const messageText = text => esc(text).replace(/`([^`\n]+)`/g, '<code>$1</code>')
+const inline = text => text.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+// A small, safe subset of Markdown. Everything is escaped before any tag is added.
+function messageText(text) {
+  return text.split(/^```/m).map((part, i) => {
+    if (i % 2) return `<pre>${esc(part.replace(/^[^\n]*\n?/, '').replace(/\n$/, ''))}</pre>`
+    let html = '', list = '', para = []
+    const flush = () => { if (para.length) html += '<p>' + para.join('<br>') + '</p>'; para = [] }
+    const end = () => { if (list) html += `</${list}>`; list = '' }
+    for (const line of part.split('\n')) {
+      const heading = /^#{1,6}\s+(.+)/.exec(line), item = /^\s*(?:[-*]|(\d+)[.)])\s+(.+)/.exec(line)
+      if (item) {
+        flush()
+        const kind = item[1] ? 'ol' : 'ul'
+        if (list !== kind) { end(); html += item[1] ? `<ol start="${item[1]}">` : '<ul>'; list = kind }
+        html += '<li>' + inline(esc(item[2])) + '</li>'
+      } else if (heading) { flush(); end(); html += '<h4>' + inline(esc(heading[1])) + '</h4>' }
+      else if (!line.trim()) flush()
+      else { end(); para.push(inline(esc(line))) }
+    }
+    flush(); end()
+    return html
+  }).join('')
+}
+function errorView(m, last) {
+  const actions = !last ? '' : m.code === 'key' ? button('Paste key', 'fixKey', '', 'btn go') : m.code === 'new' ? button('New chat', 'newChat', '', 'btn go')
+    : button('Try again', 'again', '', 'btn go') + button('Switch model', 'picker')
+  return `<div class="err" role="alert"><p>${esc(m.text)}</p>${actions && `<div class="line">${actions}</div>`}</div>`
+}
 function renderMessages(force = false) {
   const list = $('.msgs')
   if (!list) return
   const bottom = list.scrollHeight - list.clientHeight - list.scrollTop < 60
   list.innerHTML = messages.map((m, i) => m.role === 'step' ? stepView(m.text, i) :
-    `<div class="${m.role}">${messageText(m.text)}${m.stream ? '<span class="caret"></span>' : ''}</div>`).join('') ||
-    `<div class="welcome"><h2>What should we build?</h2><p>${state.permission === 'read' ? 'Ask about a file in this folder.' : 'Describe a change or attach a file to get started.'}</p>
+    m.role === 'err' ? errorView(m, i === messages.length - 1 && !busy) :
+    `<div class="${m.role}">${m.role === 'u' ? inline(esc(m.text)) : messageText(m.text)}${m.stream ? '<span class="caret"></span>' : ''}</div>`).join('') ||
+    `<div class="welcome">${dotGuy('big')}<h2>What should we build?</h2><p>${state.permission === 'read' ? 'Ask about a file in this folder.' : 'Describe a change or attach a file to get started.'}</p>
     ${state.demo ? button('Make this a website about my dog', 'dog') : ''}</div>`
   if (checklist) list.innerHTML += checklistView(checklist)
   if (approval) list.innerHTML += `<div class="paper approve"><div class="q"><span class="idx">Approval needed</span>
     <b>${approval.outside ? 'This may access files outside the folder' : 'Run this command?'}</b>${commandView(approval.command)}</div>
     ${button('Skip', 'answer', 'no')}${button('Run once', 'answer', 'yes', 'btn go')}</div>`
-  else if (!busy && !checklist) list.innerHTML += `<div class="line">${button(icon('free') + 'Let it find the rest', 'agentFree', '', 'link')}
-    ${button('Local setup', 'toolStart', '/setup', 'link')}${button('Hardware', 'toolStart', '/hardware', 'link')}${button('Keep free', 'toolStart', '/keep', 'link')}
-    ${button('Preview page', 'preview', '', 'link')}</div>`
+  const fresh = !messages.length && !checklist && !approval
+  $('.thread').classList.toggle('fresh', fresh)
+  $('.starters').innerHTML = fresh ? button('Find free models', 'agentFree', '', 'chip') + button('Set up a local model', 'toolStart', '/setup', 'chip') +
+    button('Check my hardware', 'toolStart', '/hardware', 'chip') + button('Keep it free', 'toolStart', '/keep', 'chip') : ''
   updateSend()
   if (bottom || force || approval) list.scrollTop = list.scrollHeight
 }
@@ -122,30 +209,41 @@ function renderChanges() {
         }).join('')
     }).join('')}</table></div><div class="acts">${pair(false)}</div></div>`
 }
-async function send(text) {
+function fixKey() { connect(state.source, state.model, true) }
+async function send(text, retryAttach = false) {
   if (busy || toolBusy || !text.trim()) return
   text = text.trim()
   if (text === '/') return palette()
+  if (missingKey() && !['/free', '/hardware', '/setup', '/keep'].includes(text)) { draft = text; return fixKey() }
   busy = true
-  messages.push({ role: 'u', text: displayText(text) })
-  if (screen === 'chat') $('.main .ttl em').textContent = messages[0].text.slice(0, 45)
+  const finished = Promise.withResolvers()
+  turning = finished.promise
+  const attach = Boolean(attachment) || retryAttach
+  messages.push({ role: 'u', text: displayText(text), attach })
   draft = ''
-  const attach = Boolean(attachment)
   attachment = null
   if (screen === 'chat') renderChat()
+  saveChat()
   chromeUI()
   startActivity()
+  let mood = 'happy'
   try {
     await call('turn', { text, attach })
-  } catch (error) { messages.push({ role: 'a', text: error.message }) }
-  finally {
+  } catch (error) {
+    mood = error.code === 'stopped' ? 'idle' : 'sad'
+    messages.push(error.code === 'stopped' ? { role: 'step', text: 'Stopped' } : { role: 'err', text: error.message, code: error.code })
+  } finally {
     busy = false
     approval = null
     stopActivity()
-    if (messages.at(-1)) messages.at(-1).stream = false
+    for (const m of messages) m.stream = false
+    saveChat()
     renderMessages()
     renderChanges()
     refreshPreview(false)
+    chromeUI()
+    setMood(mood, mood === 'happy' ? 2400 : 0)
+    finished.resolve()
   }
 }
 function agentEvent(type, value) {
@@ -176,7 +274,7 @@ function agentEvent(type, value) {
   }
   if (type === 'approval') { approval = value; approvalOpen = false; if (screen !== 'chat') show('chat'); renderActivity() }
   // New edits during a turn jump to the Preview. Keep/Undo afterwards only reloads it.
-  if (type === 'changes') { changes = value; renderChanges(); refreshPreview(busy, true) }
+  if (type === 'changes') { changes = value; if (busy && value.length) paneOpen = true; renderChanges(); refreshPreview(busy, true); chromeUI() }
   if (type === 'step') { messages.push({ role: 'step', text: value }); ripple('.composer') }
   if (type === 'stream' || type === 'answer') {
     if (!messages.at(-1)?.stream) messages.push({ role: 'a', text: '' })
@@ -210,6 +308,8 @@ function agentEvent(type, value) {
   if (type === 'step') $$('.msgs .step').at(-1)?.classList.add('arrive')
 }
 async function preview() {
+  paneOpen = true
+  chromeUI()
   rightTab = 'preview'
   await refreshPreview(false, true)
 }
@@ -237,6 +337,7 @@ function activityLabel() {
   const { phase, detail = '' } = activity || {}
   const said = messages.filter(m => m.role === 'a').at(-1)?.text || ''
   if (phase === 'thinking') return ['Thinking', detail.replace(/\s+/g, ' ').trim().slice(-160)]
+  if (phase === 'retrying') return ['Trying again', detail]
   if (phase === 'reply') return ['Writing a reply', '']
   if (phase === 'writing') return ['Writing ' + (detail || 'files'), '']
   if (phase === 'running') return ['Running a command', detail]
@@ -246,10 +347,11 @@ function activityLabel() {
 function renderActivity() {
   const el = $('.activity')
   if (!el) return
+  if (busy) setMood(approval ? 'waiting' : ['thinking', 'retrying'].includes(activity?.phase) ? 'thinking' : 'working')
   if (!busy || !activity) { el.hidden = true; el.innerHTML = ''; return }
   const [label, detail] = activityLabel()
   el.hidden = false
-  el.innerHTML = `<span class="dot"></span><b class="lbl">${esc(label)}…</b><span class="t">${elapsed()}</span>
+  el.innerHTML = `<b class="lbl">${esc(label)}…</b><span class="t">${elapsed()}</span>
     ${detail ? `<span class="d clip ${activity?.phase === 'running' ? 'mono' : ''}">${esc(detail)}</span>` : ''}
     ${lastOutput ? `<span class="d clip mono out">${esc(lastOutput)}</span>` : ''}`
 }
@@ -266,7 +368,8 @@ function setTab(tab) {
 }
 async function refreshPreview(changed, reload = changed) { // changed: switch to the Preview tab
   const pane = $('.rightpane .preview')
-  if (!pane) return
+  $('.chat')?.classList.toggle('split', paneOpen)
+  if (!pane || !paneOpen) return
   let found = null
   try { found = (await call('preview')).entry } catch {}
   if (changed && found) rightTab = 'preview'

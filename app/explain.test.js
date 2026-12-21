@@ -1,0 +1,22 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { explain } = require('./explain')
+const { agent } = require('./agent')
+
+test('Engine failures say what actually went wrong', () => {
+  const at = (status, kind = 'responseStreamConnectionFailed') => explain({ message: '', codexErrorInfo: { [kind]: { httpStatusCode: status } } }, 'openrouter')
+  assert.equal(at(401).code, 'key')
+  assert.match(at(404).say, /no longer offers/)
+  assert.match(at(503).say, /overloaded/)
+  assert.equal(explain({ message: 'unexpected status 401 Unauthorized' }, 'openrouter').code, 'key')
+  assert.match(explain({ message: 'stream disconnected: idle timeout waiting for SSE' }, 'openrouter').say, /too long/)
+  assert.equal(explain({ message: '', codexErrorInfo: 'contextWindowExceeded' }, 'openrouter').code, 'new')
+  assert.equal(explain({ message: '401' , codexErrorInfo: 'unauthorized' }, 'ollama').code, 'model')
+})
+test('A missing key is reported as a key problem and leaves the chat usable', async () => {
+  const chat = agent({ userData: __dirname, catalog: {}, environment: () => ({}), emit() {}, getTools: () => ({}) })
+  const turn = () => chat.turn({ folder: __dirname, source: 'openrouter', model: 'm:free', mode: 'ask' }, 'hi')
+  await assert.rejects(turn(), e => e.code === 'key' && /OpenRouter key/.test(e.message))
+  assert.equal(chat.busy, false)
+  await assert.rejects(turn(), e => e.code === 'key')
+})

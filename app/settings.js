@@ -80,9 +80,10 @@ modal.addEventListener('focusin', e => {
 })
 function matches() {
   const q = $('#query').value.trim().toLowerCase()
-  const list = [['free', 'Find free models now', 'sweep', '', 'Live catalogs and feeds'], ['keep-free', 'Switch to a free model', 'picker', '', 'Ctrl M'],
-    ['folder', 'Open folder', 'go', 'folder', 'Ctrl O'], ['look', root.dataset.mode === 'dark' ? 'Light mode' : 'Dark mode', 'theme', '', 'Ctrl Shift L'],
-    ['settings', 'Settings', 'go', 'settings', 'Ctrl ,'], ['chat', '/free', 'agentFree', '', 'Check free models and offers']]
+  const list = [['free', 'Find free models now', 'sweep', '', 'Live catalogs and feeds'], ['keep-free', 'Switch to a free model', 'picker', '', shortcut('M')],
+    ['folder', 'Open folder', 'go', 'folder', shortcut('O')], ['look', root.dataset.mode === 'dark' ? 'Light mode' : 'Dark mode', 'theme', '', shortcut('Shift L')],
+    ['settings', 'Settings', 'go', 'settings', shortcut(',')], ['new', 'New chat', 'newChat', '', shortcut('N')],
+    ['setup', 'Set up a local model', 'toolStart', '/setup', '/setup'], ['hardware', 'Check my hardware', 'toolStart', '/hardware', '/hardware'], ['keep-free', 'Keep it free', 'toolStart', '/keep', '/keep'], ['chat', '/free', 'agentFree', '', 'Check free models and offers']]
     .filter(item => item[1].toLowerCase().includes(q))
   $('#matches').innerHTML = '<div class="grp">Actions</div>' + (list.map(([id, name, action, v, hint], i) =>
     button(icon(id) + name + '<span class="sp"></span><span class="d">' + hint + '</span>', action, v, 'it' + (!i ? ' on' : ''))).join('') || '<p>No matching commands.</p>')

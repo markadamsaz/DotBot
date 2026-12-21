@@ -39,6 +39,8 @@ function config(provider, base, userData, policy, address) {
       'base_url = ' + quote(base),
       ...(provider.key ? ['env_key = ' + quote(provider.key)] : []),
       'wire_api = "responses"',
+      // A free model that goes quiet should fail in minutes, not half an hour. Local models may load slowly.
+      ...(provider.key ? ['stream_idle_timeout_ms = 90000', 'request_max_retries = 2', 'stream_max_retries = 1'] : []),
       ''
     ]),
     '[mcp_servers.retro-code-finder]',

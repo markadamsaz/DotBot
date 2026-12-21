@@ -46,6 +46,22 @@ async function act(action, v = '') {
   if (popup === 'palette') dismiss()
   switch (action) {
     case 'planLimit': return call('planLimit')
+    case 'newChat': return newChat()
+    case 'openChat': return openChat(v)
+    case 'deleteChat': return deleteChat(v)
+    case 'fixKey': return fixKey()
+    case 'pokeDot': return busy ? undefined : setMood('happy', 1200)
+    case 'togglePreview':
+      if (!paneOpen) return preview()
+      paneOpen = false
+      chromeUI()
+      return refreshPreview(false)
+    case 'again': {
+      const i = messages.findLastIndex(m => m.role === 'u')
+      if (busy || i < 0) return
+      const [last] = messages.splice(i)
+      return send(last.text, last.attach)
+    }
     case 'window': case 'link': return call(action, v)
     case 'dismiss': return dismiss()
     case 'go': return show(v)
@@ -179,7 +195,7 @@ document.addEventListener('keydown', e => {
     return
   }
   if (e.ctrlKey || e.metaKey) {
-    const command = { k: ['palette'], m: ['picker'], o: ['go', 'folder'], n: ['go', 'chat'], ',': ['go', 'settings'], l: e.shiftKey && ['theme'] }[key]
+    const command = { k: ['palette'], m: ['picker'], o: ['go', 'folder'], n: ['newChat'], ',': ['go', 'settings'], l: e.shiftKey && ['theme'] }[key]
     if (command) { e.preventDefault(); if (modal.open) dismiss(); else run(...command) }
   } else if (key === 'enter' && !e.shiftKey && e.target.matches('.composer .in')) {
     e.preventDefault()
@@ -227,7 +243,7 @@ async function boot() {
   ;({ state, data, sources, presets, freeSources, local, closed, feedCount, notice } = await call('boot'))
   retro.listen(update)
   appearance()
-  show(state.source ? 'folder' : 'setup')
+  show(state.source ? 'chat' : 'setup')
   await call('scan', 'all')
 }
 boot().catch(() => toast('Could not load DotBot. Restart to try again.'))

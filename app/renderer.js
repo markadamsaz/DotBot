@@ -44,7 +44,7 @@ function toast(text) {
 }
 async function call(action, value) {
   const response = await retro.call(action, value)
-  if (response?.error) throw Error(response.error)
+  if (response?.error) throw Object.assign(Error(response.error), { code: response.code })
   return response
 }
 function appearance() {
@@ -64,22 +64,26 @@ function quota() {
   if (state.source === 'openrouter') return data.left == null ? 'Free requests left unknown' : data.left + ' free requests left'
   return state.source ? 'See provider limits' : ''
 }
+const shortcut = key => (root.dataset.platform === 'darwin' ? '⌘' : 'Ctrl ') + key
 function chromeUI() {
-  const nav = [['chat', 'Chat', 'ctrl n'], ['free', 'Find free'], ['folder', 'Open folder', 'ctrl o'], ['settings', 'Settings', 'ctrl ,']]
-  const folder = esc(state.folder || 'Open folder')
-  const plan = state.source === 'codex'
-  const source = plan ? 'ChatGPT ' + paid() : esc(provider(state.source))
+  const nav = [['new', 'New chat', 'newChat', '', shortcut('N')], ['free', 'Find free', 'go', 'free'],
+    ['folder', 'Open folder', 'go', 'folder', shortcut('O')], ['settings', 'Settings', 'go', 'settings', shortcut(',')]]
+  const source = state.source === 'codex' ? 'ChatGPT ' + paid() : esc(provider(state.source))
   const count = data.rows.filter(r => ['Local', 'Zero price'].includes(r.access)).length
-  $('.location').innerHTML = button(icon('folder') + folder, 'go', 'folder', 'clip') + '<span>/</span>' +
-    button(icon(state.source || 'setup') + source, 'sources', '', 'clip')
+  const inChat = screen === 'chat'
+  const title = inChat ? chatTitle() : { free: 'Find free', settings: 'Settings' }[screen] || 'Getting started'
+  $('.location').innerHTML = `<b class="clip">${esc(title)}</b>` + (state.folder ? button(icon('folder') + esc(state.folder), 'go', 'folder', 'clip') : '')
+  $('.tools').innerHTML = inChat ? button(icon('preview') + 'Preview' + (changes.length ? `<span class="rcount">${changes.length}</span>` : ''),
+    'togglePreview', '', 'rtab' + (paneOpen ? ' on' : ''), `aria-pressed="${paneOpen}"`) : ''
   const found = lcd(count || (scans.models?.busy ? '...' : 0), $('.nav .lcd')?.textContent)
-  $('.side').innerHTML = nav.map(([id, label, hint]) => button(icon(id) + label + (hint ? `<span class="k">${hint}</span>` : found), 'go', id, 'nav' + ((screen === id || id === 'chat' && ['look', 'setup', 'perms'].includes(screen)) ? ' on' : ''))).join('') +
-    `<h6 class="clip">${state.folder ? folder : 'Getting started'}</h6>${sessionList()}
+  const scroll = $('.recents')?.scrollTop
+  $('.side').innerHTML = nav.map(([id, label, action, v, hint]) =>
+    button(icon(id) + label + (hint ? `<span class="k">${hint}</span>` : found), action, v, 'nav' + (screen === id ? ' on' : ''))).join('') +
+    `<h6 class="clip">Recents</h6><div class="recents">${sessionList()}</div>
     <div class="foot">${state.demo ? button('Demo mode', 'section', 'Appearance', 'demo') : ''}
-    ${button(tile(state.source || 'setup') + `<div class="clip"><div class="m clip">${esc(modelName())}</div><div class="s">${source}</div></div>` +
-      (state.source === 'openrouter' && data.left != null ? lcd(data.left) : ''), 'picker', '', 'modelchip', `title="${esc(modelName())}"`)}</div>`
-  $('.statusbar').innerHTML = `${button(permissionNames[state.permission], 'section', 'Safety', '')}<b class="clip">${state.source ? source + ' / ' + esc(modelName()) : 'DotBot'}</b>
-    <span>${esc(quota())}</span><span class="sp"></span>${button('Ctrl K commands', 'palette', '', '')}<span>v${esc(state.version)}</span>`
+    ${button(tile(state.source || 'setup') + `<div class="clip"><div class="m clip">${esc(modelName())}</div><div class="s clip">${source}</div>
+      <div class="s clip">${esc(quota())}</div></div>`, 'picker', '', 'modelchip', `title="${esc(modelName())}"`)}</div>`
+  if (scroll) $('.recents').scrollTop = scroll
 }
 function openPopup(kind, title, body, cls = '') {
   popup = kind
@@ -106,8 +110,7 @@ function show(id) {
       <div class="steps"></div></section></div>`
     onboard()
   } else {
-    const title = id === 'chat' ? esc(state.folder) + ' <em>' + esc(messages.find(m => m.role === 'u')?.text.slice(0, 45) || 'New conversation') + '</em>' : id === 'free' ? 'Find free' : 'Settings'
-    main.innerHTML = `<section class="win">${bar(title)}${template(id)}</section>`
+    main.innerHTML = `<section class="win">${template(id)}</section>`
     if (id === 'chat') renderChat()
     if (id === 'free') renderFinder()
     if (id === 'settings') renderSettings()

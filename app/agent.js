@@ -5,6 +5,9 @@ const { server, connect } = require('../engine/rpc')
 const { writeConfig } = require('../engine/config')
 const { select } = require('../engine/presets')
 const { read, protectedPart, inside } = require('./workspace')
+const { explain } = require('./explain')
+const { presets } = require('../engine/presets')
+const failure = ({ say, code }) => Object.assign(Error(say), { say, code })
 
 // The normal engine always registers write_file. Use its lower-level app-server
 // adapter for a read-only thread with a single bounded, read-only host tool.
@@ -53,12 +56,13 @@ async function reader({ userData, folder, source, model, env, onEvent, tools }) 
 }
 
 // Slash commands are deterministic agent actions, even without an inference key.
-async function freeCommand(userData, env, catalog, emit) {
+async function freeCommand(userData, env, catalog, emit, onStart = () => {}) {
   const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
   const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js')
   const client = new Client({ name: 'retro-code', version: require('../package.json').version })
   const transport = new StdioClientTransport({ command: process.execPath, stderr: 'ignore',
     args: [require.resolve('../finder/server'), userData], env: { ...env, ELECTRON_RUN_AS_NODE: '1' } })
+  onStart(() => client.close())
   try {
     await client.connect(transport)
     for (const [name, args, accept] of [['find_free_models', { task: 'coding' }, catalog.models], ['search_new_offers', {}, catalog.offers]]) {
@@ -71,7 +75,7 @@ async function freeCommand(userData, env, catalog, emit) {
 }
 
 function agent({ userData, catalog, environment, emit, approve, getTools, redact = value => value }) {
-  let engine, busy = false, changes = Promise.resolve(), cancelled = false
+  let engine, stopCheck, busy = false, changes = Promise.resolve(), cancelled = false
   let history = '', resume = false, limit, toolSession
   function remember(speaker, text) {
     history = (history + speaker + ': ' + redact(text) + '\n').slice(-12000)
@@ -80,7 +84,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
     cancelled = true
     const previous = engine
     engine = null
-    await previous?.close()
+    await Promise.all([previous?.close(), stopCheck?.()])
   }
   async function turn({ folder, source, model, mode, review }, text, attachment) {
     if (busy) throw Error('Busy')
@@ -88,7 +92,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
     cancelled = false
     limit = null
     const env = environment()
-    let thoughts = ''
+    let thoughts = '', lastError
     const onEvent = (method, p) => {
       if (cancelled) return
       const item = p?.item
@@ -132,6 +136,8 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       if (method === 'account/rateLimits/updated' && source === 'codex') emit('usage', require('../engine/account').usageView(p))
       if (method === 'error' || method === 'turn/completed') {
         const error = p.error || p.turn?.error
+        if (error) lastError = error
+        if (error && p.willRetry) emit('activity', { phase: 'retrying', detail: explain(error, source).say })
         if (error && !limit && require('../tools').diagnose(error)) {
           limit = toolSession.limit(error).catch(() => emit('limit'))
         }
@@ -152,7 +158,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
     }
     try {
       if (text.trim() === '/free') {
-        await freeCommand(userData, env, catalog, emit)
+        await freeCommand(userData, env, catalog, emit, stop => { stopCheck = stop })
         emit('results')
         return
       }
@@ -160,12 +166,14 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       toolSession = getTools()
       const action = { '/hardware': 'check_hardware', '/setup': 'setup_local_model', '/keep': 'keep_free' }[text.trim()]
       if (typeof action === 'string') return await toolSession.call(action, {})
+      const key = presets[source]?.key
+      if (key && !env[key]) throw failure({ code: 'key', say: 'DotBot needs your ' + presets[source].name + ' key. Paste it to start chatting.' })
       if (!engine) {
         const start = mode === 'read' ? reader : startEngine
         const tools = { call: (name, params) => toolSession.call(name, params) }
         engine = await start({ folder, userData, source, model, env, onApproval, onEvent, tools, askBeforeCommands: true })
       }
-      if (cancelled) return close()
+      if (cancelled) { await close(); throw Error('Stopped') }
       const files = (await fs.readdir(folder)).filter(name => !protectedPart.test(name)).slice(0, 80)
       const context = attachment ? '\nAttached file ' + attachment + ':\n' + (await read(folder, attachment)).slice(0, 64000) : ''
       const prior = resume && history ? 'Previous conversation:\n' + history + '\nCurrent request:\n' : ''
@@ -174,14 +182,23 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       emit('activity', { phase: 'thinking' })
       try { await engine.turn(prior + text + '\n\nWorkspace entries: ' + JSON.stringify(files) + context) }
       catch (e) { if (!limit) throw e }
+    } catch (e) {
+      const stopped = cancelled
+      // A failed engine cannot be reused. The next message starts a fresh one with the chat so far.
+      resume = true
+      await close()
+      if (stopped) throw failure({ code: 'stopped', say: 'Stopped.' })
+      throw e.say ? e : failure(explain(lastError || e, source))
     } finally {
+      stopCheck = null
       await limit
       await changes
       busy = false
     }
   }
   return { turn, close, get busy() { return busy },
-    reset() { history = ''; resume = false },
+    // Reopened chats hand their text back so the model remembers them
+    reset(prior = '') { history = redact(String(prior)).slice(-12000); resume = Boolean(history) },
     async switchModel() { resume = true; await close() }
   }
 }
