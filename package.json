@@ -4,12 +4,14 @@
   "version": "0.1.0",
   "description": "Pick a folder and chat with a free model to edit your files.",
   "license": "Apache-2.0",
+  "author": "Mark Adams",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
     "postinstall": "node scripts/brand-electron.js",
     "test": "node --test",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "dist": "electron-builder --mac --arm64"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
@@ -20,6 +22,68 @@
   },
   "devDependencies": {
     "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
     "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.markadamsaz.giftcode",
+    "productName": "Gift Code",
+    "copyright": "Copyright © 2026 Mark Adams",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "LICENSE",
+      "NOTICE",
+      "app/**/*",
+      "bridge/**/*",
+      "demo/**/*",
+      "engine/**/*",
+      "finder/**/*",
+      "tools/**/*",
+      "third_party/**/*",
+      "!**/*.test.js",
+      "!**/.DS_Store"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "app/icon.png",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": true,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Gift Code",
+      "artifactName": "Gift-Code-${version}-${arch}.dmg",
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 190,
+          "type": "file"
+        },
+        {
+          "x": 400,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
   }
 }
