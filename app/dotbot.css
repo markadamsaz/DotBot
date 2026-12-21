@@ -84,6 +84,9 @@ html .side { background: var(--sidebar-bg); border-right: 1px solid var(--rule);
 html .nav { border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 13.5px; }
 html .nav.on { background: color-mix(in srgb, var(--text), transparent 92%); }
 html .nav .icon { color: var(--text-2); }
+html .nav[data-do="newChat"] { background: var(--accent); color: #fff; font-weight: 600; padding: 9px 12px; margin-bottom: 8px; }
+html .nav[data-do="newChat"]:hover { background: var(--accent-deep); }
+html .nav[data-do="newChat"] :is(.icon, .k) { color: #fff; }
 html .nav .k, html .nav kbd { font: 500 11px var(--f-ui); color: var(--text-3); border: 0; background: none; }
 html .side h6, html .side .grp { font: 600 11px var(--f-ui); color: var(--text-3); letter-spacing: .02em; text-transform: none; }
 html .sess { border-radius: 8px; color: var(--text-2); }

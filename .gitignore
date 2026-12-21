@@ -3,3 +3,4 @@ node_modules/
 *.log
 /DotBot.app
 dist/
+.DS_Store
