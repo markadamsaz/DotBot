@@ -5,6 +5,16 @@ Applications shortcut, so people drag the app across to install it. No Apple Dev
 needed: the app gets a free local (ad-hoc) signature. Never ship it with no signature at all, or
 macOS can call the download "damaged" and offer no way to open it.
 
+## Publishing
+
+markadamsaz.com/dotbot downloads `releases/latest/download/DotBot-mac.dmg`, so every GitHub release
+needs the installer attached under exactly that name:
+
+```bash
+cp dist/DotBot-<version>-arm64.dmg dist/DotBot-mac.dmg
+gh release create v<version> dist/DotBot-mac.dmg --title "DotBot <version>" --generate-notes
+```
+
 ## Optional: signing and notarizing (needed for the normal "downloaded from the Internet" prompt)
 
 Without this, macOS blocks the downloaded app with "Apple could not verify…", and people have to

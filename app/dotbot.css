@@ -318,7 +318,7 @@ html .composer .model { flex: 0 1 auto; max-width: 260px; }
 
 /* New chat: greeting, Dot and the message box sit together in the middle */
 .thread.fresh { justify-content: center; }
-html .thread.fresh .msgs { flex: 0 0 auto; padding-bottom: 22px; }
+html .thread.fresh .msgs { flex: 0 0 auto; padding-bottom: 22px; overflow: visible; }
 .thread.fresh .perch { display: none; }
 .thread.fresh .welcome { text-align: center; }
 .thread.fresh .welcome h2 { font: 600 28px/1.2 var(--f-ui); letter-spacing: -.025em; margin: 10px 0 0; }
@@ -329,38 +329,123 @@ html .thread.fresh .composer { margin-bottom: 14px; }
 .chip { border: 1px solid var(--rule-2); border-radius: 999px; padding: 6px 13px; font: 500 12.5px var(--f-ui); color: var(--text-2); }
 
 /* ---------- Dot ---------- */
-.perch { display: flex; align-items: flex-end; gap: 10px; padding: 0 14px; min-height: 46px; }
-html button.buddy, html button.buddy:hover { width: 48px; height: 48px; padding: 0; flex: none; background: none; border-radius: 12px; margin-bottom: -3px; }
-html button.buddy.big { width: 112px; height: 112px; margin: 0 auto; display: block; }
+.perch { display: flex; align-items: flex-end; gap: 24px; padding: 0 14px; min-height: 46px; }
+html button.buddy, html button.buddy:hover { position: relative; z-index: 2; width: 48px; height: 48px; padding: 0; flex: none; background: none; border: 0; margin-bottom: 1px; overflow: visible; }
+html button.buddy.mid { width: 64px; height: 64px; }
+html button.buddy.big { width: 128px; height: 128px; margin: 0 auto; display: block; }
 html button.buddy:active:not(:disabled) { opacity: 1; }
-.dotguy { width: 100%; height: 100%; display: block; overflow: visible; }
-.dot-skin { fill: var(--accent); }
-.dot-eyes { fill: #0B1220; transition: transform .25s ease; }
-.dot-spark { fill: #fff; }
-.dot-shadow { fill: var(--text); opacity: .1; transform-origin: 53px 93px; }
-.dot-body { transform-origin: 53px 90px; animation: dot-breathe 3.6s ease-in-out infinite; }
-.dot-lids { transform-box: fill-box; transform-origin: center; animation: dot-blink 4.8s infinite; }
-[data-mood=thinking] .dot-body { animation: dot-sway 2.2s ease-in-out infinite; }
-[data-mood=thinking] .dot-eyes { animation: dot-look 3s ease-in-out infinite; }
-[data-mood=working] .dot-body { animation: dot-bob .62s ease-in-out infinite; }
-[data-mood=working] .dot-eyes { transform: translate(1px, 5px); }
-[data-mood=waiting] .dot-body, [data-mood=happy] .dot-body { animation: dot-hop .72s cubic-bezier(.3, .7, .4, 1) infinite; }
-[data-mood=waiting] .dot-body { animation-duration: 1.5s; }
-[data-mood=working] .dot-shadow, [data-mood=happy] .dot-shadow { animation: dot-shade .72s ease-in-out infinite; }
-[data-mood=sad] .dot-body { animation: none; transform: scale(1.05, .87) rotate(-4deg); transition: transform .3s ease; }
-[data-mood=sad] .dot-eyes { transform: translate(-3px, 8px); }
-@keyframes dot-breathe { 50% { transform: scale(1.02, .975); } }
-@keyframes dot-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
-@keyframes dot-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
-@keyframes dot-look { 0%, 40%, 100% { transform: translate(-5px, -7px); } 50%, 90% { transform: translate(6px, -7px); } }
-@keyframes dot-bob { 0%, 100% { transform: scale(1.05, .93); } 50% { transform: translateY(-4px) scale(.98, 1.04); } }
-@keyframes dot-hop { 0%, 100% { transform: scale(1.09, .88); } 45% { transform: translateY(-15px) scale(.95, 1.07) rotate(4deg); } }
-@keyframes dot-shade { 50% { transform: scaleX(.72); } }
+/* Dot fills 27.5% of his canvas: the rest is room for jumps. His feet stand on the slot's bottom edge. */
+.dot3d { position: absolute; width: 364%; height: 364%; left: -124%; top: -196%; max-width: none; pointer-events: none; transform-origin: 48% 80%; }
+.dot3d.asleep { animation: dot-breathe 3.6s ease-in-out infinite; }
+@keyframes dot-breathe { 50% { transform: scale(1.012, .97); } }
+html .hero > button.buddy.mid { margin: 0 20px 0 6px; }
+html .onboard { position: relative; }
+html .onboard > button.buddy.mid { position: absolute; right: 44px; bottom: 100%; margin: 0; }
 /* What Dot is doing, right next to it */
-.activity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 8px; min-width: 0; flex: 1; padding-bottom: 9px; font-size: 13px; }
+.activity { margin-left: var(--dot-x, 0px); transition: margin-left .4s ease; display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 8px; min-width: 0; flex: 1; padding-bottom: 9px; font-size: 13px; }
 .activity[hidden] { display: none; }
 .activity .lbl { font-weight: 600; }
 .activity .t { color: var(--text-3); font-variant-numeric: tabular-nums; }
 .activity .d { flex-basis: 100%; color: var(--text-2); font-size: 12px; }
 .activity .d.mono { font: 11.5px var(--f-mono); }
 .activity .d.out { color: var(--text-3); }
+
+/* ---------- Ask Dot: the chat that opens when someone taps him ---------- */
+#ask { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 380px; height: min(540px, calc(100vh - 190px)); display: flex; flex-direction: column;
+  background: var(--surface); color: var(--text); border: 1px solid var(--rule-2); border-radius: 20px; box-shadow: var(--lift-big); animation: ask-in .28s cubic-bezier(.2,.9,.3,1.15); transform-origin: 85% 100%; }
+#ask[hidden] { display: none; }
+@keyframes ask-in { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+html #ask > button.buddy.mid { position: absolute; left: 30px; bottom: 100%; margin: 0; }
+#ask header { display: flex; align-items: center; padding: 14px 14px 10px 20px; font: 600 15px var(--f-ui); }
+#ask .askx { width: 28px; height: 28px; border-radius: 50%; position: relative; background: var(--surface-2); }
+#ask .askx::before, #ask .askx::after { content: ''; position: absolute; left: 8px; top: 13px; width: 12px; height: 1.5px; background: var(--text-2); rotate: 45deg; }
+#ask .askx::after { rotate: -45deg; }
+.asklog { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.asklog .u { align-self: flex-end; max-width: 85%; padding: 8px 13px; border-radius: 16px; background: var(--accent); color: #fff; }
+.asklog .a > * { margin: 0 0 8px; }
+.asklog .a :is(ul, ol) { padding-left: 20px; }
+.asklog .a h4 { font: 600 14px var(--f-ui); }
+.asklog .a code { font: 12.5px var(--f-mono); background: var(--surface-2); border-radius: 5px; padding: 1px 5px; }
+.asklog .a pre { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font: 12px/1.5 var(--f-mono); overflow: auto; }
+.asklog .a small { display: block; color: var(--text-2); font-size: 12px; }
+.asklog .ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.asklog .dots { display: inline-flex; gap: 5px; padding: 6px 0; }
+.asklog .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: ask-dot 1s ease-in-out infinite; }
+.asklog .dots i:nth-child(2) { animation-delay: .15s; } .asklog .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ask-dot { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+.askbox { display: flex; gap: 8px; margin: 0 14px 14px; padding: 5px 5px 5px 15px; border: 1px solid var(--rule-2); border-radius: 999px; }
+.askbox:focus-within { border-color: var(--accent); }
+html .askbox .askin { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0; font: 14px var(--f-ui); color: var(--text); box-shadow: none; }
+html .askbox .asksend { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+html .askbox .asksend:disabled { background: var(--surface-2); color: var(--text-3); }
+/* A small hint next to him while someone is getting set up */
+.dothint { position: absolute; right: 128px; bottom: calc(100% + 22px); padding: 6px 12px; border: 1px solid var(--rule-2); border-radius: 14px 14px 3px 14px; background: var(--surface); font: 500 12.5px var(--f-ui); color: var(--text-2); white-space: nowrap; }
+html[data-ask] .dothint { visibility: hidden; }
+html .asklog .a > button.btn { margin: 0 0 4px; }
+html .settings .snav { position: relative; }
+html .settings .snav > button.buddy.mid { position: absolute; left: 26px; bottom: 30px; }
+
+/* ---------- First launch: meet Dot ---------- */
+html[data-intro] body::before { content: ''; position: fixed; inset: 0; z-index: 90; background: #1463F3; }
+#intro { --blue: #1463F3; position: fixed; inset: 0; z-index: 80; overflow: hidden; background: var(--blue); color: #fff; font-family: var(--f-ui); display: grid; grid-template-rows: 1fr auto; }
+#intro .i-drag { position: absolute; inset: 0 0 auto; height: 44px; -webkit-app-region: drag; }
+html #intro button { color: #fff; background: none; }
+html #intro button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+html #intro .i-skip { position: absolute; z-index: 3; top: 12px; right: 18px; padding: 8px 14px; border-radius: 999px; font: 500 14px var(--f-ui); opacity: .85; -webkit-app-region: no-drag; }
+#intro .i-scene { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; width: min(1080px, calc(100% - 96px)); margin: 0 auto; min-height: 0; }
+#intro[data-step="0"] .i-scene { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 26px; text-align: center; }
+#intro .i-stage { position: relative; justify-self: center; width: min(400px, 52vh); aspect-ratio: 1; display: grid; place-items: center; }
+#intro[data-step="0"] .i-stage { width: min(360px, 46vh); }
+#intro .i-disc { position: absolute; inset: 0; border-radius: 50%; background: #fff; }
+#intro .i-dot { position: relative; z-index: 1; margin-top: 12%; transform-origin: 50% 90%; }
+html #intro button.buddy.hero { width: 168px; height: 168px; margin: 0; }
+#intro .i-copy h1 { margin: 0; font: 700 52px/1.05 var(--f-ui); letter-spacing: -.035em; color: #fff; }
+#intro[data-step="0"] .i-copy h1 { font-size: 68px; }
+#intro .i-copy h1 span { display: inline-block; animation: i-rise .55s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(var(--i) * 80ms + 60ms); }
+#intro .i-copy p { margin: 14px 0 0; max-width: 460px; font-size: 19px; line-height: 1.45; color: #fff; animation: i-rise .5s ease-out .28s both; }
+#intro.opening :is(.i-copy, footer, .i-skip) { visibility: hidden; }
+@keyframes i-rise { from { opacity: 0; transform: translateY(22px); } }
+#intro footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: min(1080px, calc(100% - 96px)); margin: 0 auto; padding: 0 0 40px; }
+#intro .i-steps { display: flex; gap: 8px; }
+#intro .i-steps i { width: 8px; height: 8px; border-radius: 999px; background: #fff; opacity: .4; }
+#intro .i-steps i.on { width: 26px; opacity: 1; }
+html #intro .i-back { justify-self: start; grid-column: 1; padding: 10px 4px; font: 500 15px var(--f-ui); }
+#intro .i-steps { grid-column: 2; }
+html #intro .i-next { grid-column: 3; justify-self: end; padding: 13px 26px; border-radius: 999px; background: #fff; color: var(--blue); font: 600 16px var(--f-ui); }
+#intro.leaving :is(.i-side, footer, .i-skip) { opacity: 0; transition: opacity .2s; }
+/* The little demos */
+#intro .i-demo:empty { display: none; }
+#intro .i-card { position: relative; margin-top: 28px; width: min(400px, 100%); min-height: 148px; padding: 18px; border-radius: 18px; background: #fff; color: #1D1D1F; font-size: 14px; animation: i-rise .5s cubic-bezier(.2,.9,.3,1.1) .4s both; }
+#intro .i-card small { color: #6E6E73; font-size: 12.5px; }
+#intro .i-field { display: flex; align-items: center; margin: 8px 0 12px; height: 42px; padding: 0 13px; border: 1px solid rgba(0,0,0,.15); border-radius: 11px; font: 14px var(--f-mono); }
+#intro .i-field.tall { height: 58px; border: 0; margin-top: 0; padding: 0; }
+#intro .i-type { overflow: hidden; white-space: nowrap; width: calc(var(--n) * 1ch); border-right: 2px solid var(--blue); animation: i-type calc(var(--n) * 45ms) steps(var(--n)) var(--d) both; }
+@keyframes i-type { from { width: 0; } }
+#intro .i-button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 17px; border-radius: 999px; background: var(--blue); color: #fff; font: 600 13.5px var(--f-ui); }
+#intro .i-button.plain { background: #F2F2F5; color: #1D1D1F; }
+#intro .i-button svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#intro .i-done { background: #1E7E34; animation: i-pop .45s cubic-bezier(.2,.9,.3,1.4) 1.9s both; }
+@keyframes i-pop { from { opacity: 0; transform: scale(.6); } }
+#intro .i-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#intro .i-send { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff; animation: i-press .4s ease 2.4s both; }
+#intro .i-press { animation: i-press .4s ease 2.55s both; }
+@keyframes i-press { 40% { transform: scale(.84); } }
+#intro .i-line { margin: 6px 0 0; padding: 5px 10px; border-radius: 7px; font: 13px var(--f-mono); animation: i-rise .35s ease-out var(--d) both; }
+#intro .i-line.add { background: #E8F6EC; color: #1B6B2F; }
+#intro .i-line.del { background: #FDECEC; color: #A3101A; }
+#intro .i-cursor { position: absolute; right: 22px; bottom: 2px; width: 26px; height: 26px; fill: #1D1D1F; stroke: #fff; stroke-width: 1.5; animation: i-cursor 1s cubic-bezier(.4,0,.2,1) 1.5s both; }
+@keyframes i-cursor { from { transform: translate(90px, 80px); } }
+#intro .i-card.page { padding: 0; overflow: hidden; }
+#intro .i-bar { display: flex; gap: 6px; padding: 12px 14px; background: #F2F2F5; }
+#intro .i-bar i { width: 9px; height: 9px; border-radius: 50%; background: #C7C7CC; }
+#intro .i-page { display: grid; justify-items: center; gap: 6px; padding: 26px 18px 28px; background: #FFF3DC; }
+#intro .i-page > * { animation: i-pop .5s cubic-bezier(.2,.9,.3,1.3) both; }
+#intro .i-page b { font-size: 30px; letter-spacing: -.02em; animation-delay: 1s; }
+#intro .i-page span { animation-delay: 1.3s; }
+#intro .i-page em { margin-top: 6px; padding: 7px 18px; border-radius: 999px; background: #1D1D1F; color: #fff; font: 600 13px var(--f-ui); animation-delay: 1.6s; }
+#intro .i-card.chat { display: flex; flex-direction: column; gap: 10px; }
+#intro .i-card.chat p { margin: 0; max-width: 84%; padding: 9px 14px; border-radius: 16px; font-size: 14.5px; animation: i-pop .4s cubic-bezier(.2,.9,.3,1.3) var(--d) both; }
+#intro .i-card.chat .u { align-self: flex-end; background: var(--blue); color: #fff; }
+#intro .i-card.chat .a { background: #F2F2F5; color: #1D1D1F; }
+html[data-motion="reduced"] :is(#intro, #ask) * { animation: none !important; transition: none !important; }
+html[data-motion="reduced"] #ask { animation: none; }

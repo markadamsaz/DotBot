@@ -1,12 +1,14 @@
 # DotBot
 
-Pick a folder, chat with a model and review its file edits. Find free models from the same window.
+Build things with free AI, and learn to code while you do it. Pick a folder, say what you want in plain English and review every file edit. Dot, the little blue character who lives in the app, shows you around the first time you open it. Tap him anytime to ask a question.
 
-## Download and run
+## Download
 
-Download the source ZIP, extract it, and open a terminal in the folder containing `package.json`. This preview runs from source with [Node.js 24](https://nodejs.org/). An installer has not been published.
+**Mac with Apple silicon (M1 or newer):** [download DotBot](https://github.com/markadamsaz/DotBot/releases/latest/download/DotBot-mac.dmg), open it and drag DotBot into Applications. The app isn't notarized by Apple yet, so the first time you open it macOS says it can't verify it. Click Done, go to System Settings, Privacy & Security, scroll down and click **Open Anyway**.
 
-```powershell
+**Everything else:** run it from source with [Node.js 24](https://nodejs.org/). Download the source ZIP, extract it, open a terminal in the folder containing `package.json`, and run:
+
+```
 npm install
 npm start
 ```

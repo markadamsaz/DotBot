@@ -20,6 +20,7 @@ async function writeFile(cwd, relative, content) {
   if (parts.some(part => !part || /[:\x00-\x1f]|[. ]$|^(\.git|\.codex|\.agents)$|^(con|aux|prn|nul|com\d|lpt\d)(\.|$)/i.test(part))) {
     throw Error('Invalid path');
   }
+  cwd = await fs.realpath(cwd); // macOS temp and linked project folders
   let target = cwd;
   for (const part of parts.slice(0, -1)) {
     target = path.join(target, part);

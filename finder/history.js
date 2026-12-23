@@ -34,7 +34,13 @@ async function record(userData, kind, result, { feedState, previous } = {}) {
   }
   const snapshot = { checkedAt, ...result, newSinceLastRun: previous ? result.rows.filter(r => !old.has(key(r))) : [],
     goneSinceLastRun: gone };
-  const name = checkedAt.replaceAll(':', '-') + '-' + randomUUID() + '.' + kind + '.json';
+  // Two checks can finish in the same millisecond. Names must still sort in the order they were written.
+  const newest = (await fs.readdir(dir)).filter(f => f.endsWith('.' + kind + '.json')).sort().at(-1)?.slice(0, 24) || ''
+  let at = Date.parse(checkedAt)
+  const stamp = () => new Date(at).toISOString().replaceAll(':', '-')
+  const newestAt = Date.parse(newest.replace(/T(\d\d)-(\d\d)-/, 'T$1:$2:'))
+  if (newest >= stamp() && newestAt - at < 60000) at = newestAt + 1
+  const name = stamp() + '-' + randomUUID() + '.' + kind + '.json';
   await fs.writeFile(path.join(dir, name), JSON.stringify({ ...snapshot, baseline: [...current.values()], feedState }),
     { flag: 'wx', mode: 0o600 });
   return snapshot;

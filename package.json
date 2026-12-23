@@ -1,8 +1,8 @@
 {
   "name": "dotbot",
   "productName": "DotBot",
-  "version": "0.1.0",
-  "description": "Pick a folder and chat with a free model to edit your files.",
+  "version": "0.2.0",
+  "description": "Build things with free AI and learn to code with Dot.",
   "license": "Apache-2.0",
   "author": "Mark Adams",
   "main": "app/main.js",

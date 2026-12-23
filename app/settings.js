@@ -6,7 +6,8 @@ function appearanceSettings(full) {
     row('Reduce motion', 'Also respects your system preference.', toggle('motion', state.motion)) +
     row('Text size', 'Chat and file changes', seg('large', [['off', 'Default'], ['on', 'Large']], state.large ? 'on' : 'off')) +
     row('Click sounds', 'A quiet click when you press a key.', toggle('sounds', state.sounds)) +
-    (full ? row('Demo mode', 'Use the sample project and mask personal paths and keys.', toggle('demo', state.demo)) +
+    (full ? row('Meet Dot', 'See how DotBot works in under a minute.', button('Watch the intro again', 'intro')) +
+      row('Demo mode', 'Use the sample project and mask personal paths and keys.', toggle('demo', state.demo)) +
       row('Recording window', 'Fit a 1440 × 900 capture.', button('Resize', 'window', 'size')) +
       (state.demo ? row('Reset sample', 'Archive this take and restore the original files.', button('Reset', 'reset')) : '') : '')
 }
@@ -29,7 +30,7 @@ function modelSettings() {
     `<p class="note">${esc(notice)}</p>`
 }
 function renderSettings() {
-  $('.snav').innerHTML = sections.map(s => button(s, 'section', s, 'nav' + (s === section ? ' on' : ''))).join('')
+  $('.snav').innerHTML = sections.map(s => button(s, 'section', s, 'nav' + (s === section ? ' on' : ''))).join('') + dotGuy('mid')
   const pages = {
     'Model and keys': modelSettings,
     Safety: () => safety() + '<p>Read only disables commands and file edits. Commands with uncertain scope always require your approval. The workspace sandbox stays on.</p>',
@@ -41,6 +42,7 @@ function renderSettings() {
       row(esc(f), '', button('Read', 'license', f))).join('')}`
   }
   $('.settings .body').innerHTML = `<h2>${section}</h2>` + pages[section]()
+  Dot.mount()
 }
 let loggingIn = false
 function accountUI(code) {

@@ -71,7 +71,7 @@ async function startEngine(options) {
       sandbox: 'workspace-write', ephemeral: true,
       dynamicTools,
       baseInstructions: 'You are DotBot, a coding assistant. Use write_file for edits and run_command for shell commands. ' +
-        finderInstructions + ' Complete the task, then reply concisely.'
+        finderInstructions + ' For pictures in web pages use inline SVG or CSS, never placeholder image links: they break. Complete the task, then reply concisely.'
     });
     if (session.sandbox.type !== 'workspaceWrite' || session.approvalPolicy !== policy) {
       throw Error('Engine did not confirm workspace and approval policy');

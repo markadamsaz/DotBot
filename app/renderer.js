@@ -105,7 +105,7 @@ function show(id) {
   screen = id
   if (screens.includes(id)) {
     const n = screens.indexOf(id) + 1
-    main.innerHTML = `<div class="center"><section class="paper onboard"><span class="idx">step 0${n} / 04</span>
+    main.innerHTML = `<div class="center"><section class="paper onboard">${dotGuy('mid')}<span class="dothint">Stuck? Tap me</span><span class="idx">step 0${n} / 04</span>
       ${id === 'look' ? '<div class="hl">Make it yours</div>' + appearanceSettings(false) : template(id)}
       <div class="steps"></div></section></div>`
     onboard()
@@ -115,6 +115,7 @@ function show(id) {
     if (id === 'free') renderFinder()
     if (id === 'settings') renderSettings()
   }
+  Dot.mount()
   chromeUI()
 }
 function onboard() {

@@ -9,6 +9,7 @@ const { feeds } = require('../finder/feeds.json')
 const { catalog, local } = require('./catalog')
 const { review, read, archive } = require('./workspace')
 const { agent } = require('./agent')
+const { ask } = require('./ask')
 const preview = require('./preview')
 preview.registerScheme()
 
@@ -40,7 +41,7 @@ fs.mkdirSync(app.getPath('userData'), { recursive: true })
 const userData = fs.realpathSync.native(app.getPath('userData'))
 const config = path.join(userData, 'preferences.json')
 const prefs = {
-  mode: 'light', motion: false, large: false, sounds: false, demo: false, recents: [], permissions: {}, vault: {},
+  mode: 'light', introSeen: false, motion: false, large: false, sounds: false, demo: false, recents: [], permissions: {}, vault: {},
   ...(fs.existsSync(config) ? JSON.parse(fs.readFileSync(config)) : {})
 }
 const save = () => fs.writeFileSync(config, JSON.stringify(prefs), { mode: 0o600 })
@@ -98,6 +99,7 @@ async function approve({ command, outside }) {
 }
 const finder = catalog(userData, environment, emit)
 const chat = agent({ userData, catalog: finder, environment, emit, approve, getTools, redact: masked })
+let dotChat
 let checklist, generation = 0
 function resetTools() {
   generation++
@@ -291,7 +293,7 @@ async function invoke(action, value) {
     case 'pref': {
       const { key, val } = value
       if (key === 'mode' && ['light', 'dark', 'system'].includes(val)) prefs.mode = val
-      if (['motion', 'large'].includes(key)) prefs[key] = Boolean(val)
+      if (['motion', 'large', 'introSeen'].includes(key)) prefs[key] = Boolean(val)
       if (key === 'sounds') { sounds = Boolean(val); if (!demo) prefs.sounds = sounds }
       save()
       return view()
@@ -326,6 +328,14 @@ async function invoke(action, value) {
       } finally { changing = false }
       return
     }
+    case 'dotAsk': {
+      dotChat?.abort()
+      const mine = dotChat = new AbortController()
+      const reply = await ask({ ...selected, env: environment(), messages: value?.messages, context: value?.context, signal: mine.signal,
+        onText: text => { if (mine === dotChat) emit('dotText', text) } })
+      return { ...reply, text: masked(reply.text) }
+    }
+    case 'dotStop': dotChat?.abort(); return
     case 'planLimit':
       if (selected.source === 'codex' && folder && (usage?.limitReached || usage?.allowed === false || usage?.primary?.usedPercent >= 100)) {
         await getTools().limit({ message: 'Usage limit', resetsAt: usage.primary?.resetsAt })
@@ -356,7 +366,7 @@ app.whenReady().then(async () => {
   }
   win = new BrowserWindow({ title: 'DotBot', width: 1440, height: 900, minWidth: 1024, minHeight: 660,
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 } } : { frame: false }),
-    icon: path.join(__dirname, 'icon.png'), show: false, backgroundColor: prefs.mode === 'dark' ? '#000000' : '#FFFFFF', useContentSize: true,
+    icon: path.join(__dirname, 'icon.png'), show: false, backgroundColor: !prefs.introSeen && !demo ? '#1463F3' : prefs.mode === 'dark' ? '#000000' : '#FFFFFF', useContentSize: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false } })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', e => e.preventDefault())
@@ -375,7 +385,7 @@ app.whenReady().then(async () => {
     }
   })
   win.once('ready-to-show', () => win.show())
-  await win.loadFile(path.join(__dirname, 'app.html'))
+  await win.loadFile(path.join(__dirname, 'app.html'), !prefs.introSeen && !demo ? { query: { intro: '1' } } : {})
   if (selected.source === 'codex') update('account', 'status').catch(() => emit('limit'))
 })
-app.on('window-all-closed', () => { waiting?.resolve(false); chat.close(); account?.close(); app.quit() })
+app.on('window-all-closed', () => { waiting?.resolve(false); dotChat?.abort(); chat.close(); account?.close(); app.quit() })

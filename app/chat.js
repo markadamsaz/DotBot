@@ -6,7 +6,7 @@ let activity = null, activitySince = 0, activityTimer, lastOutput = ''
 let rightTab = 'preview', previewEntry = null, previewStamp = Date.now()
 const openSteps = new Set()
 let approvalOpen = false
-let paneOpen = false, turning = null
+let paneOpen = false, turning = null, keyShown = false, builtPage = false
 // Past chats stay on this computer. Demo chats are never written to disk.
 const MAX_CHATS = 40
 let chatId = crypto.randomUUID()
@@ -106,6 +106,8 @@ function renderChat() {
   renderMessages(true)
   renderChanges()
   renderActivity()
+  if (key && !keyShown) Dot.play('key')
+  keyShown = Boolean(key)
   refreshPreview(false)
   $('.composer .in').focus()
 }
@@ -163,8 +165,9 @@ function renderMessages(force = false) {
     ${button('Skip', 'answer', 'no')}${button('Run once', 'answer', 'yes', 'btn go')}</div>`
   const fresh = !messages.length && !checklist && !approval
   $('.thread').classList.toggle('fresh', fresh)
-  $('.starters').innerHTML = fresh ? button('Find free models', 'agentFree', '', 'chip') + button('Set up a local model', 'toolStart', '/setup', 'chip') +
+  $('.starters').innerHTML = fresh ? button('Teach me to code', 'askDot', 'Teach me to code', 'chip') + button('Find free models', 'agentFree', '', 'chip') + button('Set up a local model', 'toolStart', '/setup', 'chip') +
     button('Check my hardware', 'toolStart', '/hardware', 'chip') + button('Keep it free', 'toolStart', '/keep', 'chip') : ''
+  Dot.mount()
   updateSend()
   if (bottom || force || approval) list.scrollTop = list.scrollHeight
 }
@@ -225,6 +228,8 @@ async function send(text, retryAttach = false) {
   if (screen === 'chat') renderChat()
   saveChat()
   chromeUI()
+  builtPage = false
+  Dot.play('plane')
   startActivity()
   let mood = 'happy'
   try {
@@ -242,7 +247,7 @@ async function send(text, retryAttach = false) {
     renderChanges()
     refreshPreview(false)
     chromeUI()
-    setMood(mood, mood === 'happy' ? 2400 : 0)
+    Dot.mood(mood, mood === 'happy' && builtPage ? 'rocket' : '')
     finished.resolve()
   }
 }
@@ -274,7 +279,7 @@ function agentEvent(type, value) {
   }
   if (type === 'approval') { approval = value; approvalOpen = false; if (screen !== 'chat') show('chat'); renderActivity() }
   // New edits during a turn jump to the Preview. Keep/Undo afterwards only reloads it.
-  if (type === 'changes') { changes = value; if (busy && value.length) paneOpen = true; renderChanges(); refreshPreview(busy, true); chromeUI() }
+  if (type === 'changes') { changes = value; if (busy && value.some(f => /\.html?$/i.test(f.name))) builtPage = true; if (busy && value.length) paneOpen = true; renderChanges(); refreshPreview(busy, true); chromeUI() }
   if (type === 'step') { messages.push({ role: 'step', text: value }); ripple('.composer') }
   if (type === 'stream' || type === 'answer') {
     if (!messages.at(-1)?.stream) messages.push({ role: 'a', text: '' })
@@ -347,7 +352,12 @@ function activityLabel() {
 function renderActivity() {
   const el = $('.activity')
   if (!el) return
-  if (busy) setMood(approval ? 'waiting' : ['thinking', 'retrying'].includes(activity?.phase) ? 'thinking' : 'working')
+  if (busy) {
+    const phase = activity?.phase
+    if (approval) Dot.mood('waiting')
+    else if (['thinking', 'retrying'].includes(phase)) Dot.mood('thinking')
+    else Dot.mood('working', ['writing', 'running'].includes(phase) ? phase : '')
+  }
   if (!busy || !activity) { el.hidden = true; el.innerHTML = ''; return }
   const [label, detail] = activityLabel()
   el.hidden = false

@@ -2,8 +2,9 @@
 <html lang="en" data-mode="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self' about: gcpreview:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; frame-src 'self' about: gcpreview:">
 <title>DotBot</title>
+<script src="early.js"></script>
 <link rel="stylesheet" href="retro-code.css">
 <link rel="stylesheet" href="retro-code-v4.css">
 <link rel="stylesheet" href="app.css">
@@ -63,6 +64,7 @@
 <template id="t-free">
   <div class="page">
     <div class="hero">
+      <button class="buddy mid" data-do="pokeDot" aria-label="Dot" title="Dot"></button>
       <div><div class="hl">What's free <span class="acc">right now</span></div><p></p></div>
       <span class="sp"></span><button class="btn" data-do="offers">New offers</button>
       <button class="btn" data-do="scan">Sweep again</button>
@@ -101,6 +103,8 @@
 <script src="finder.js"></script>
 <script src="chat.js"></script>
 <script src="settings.js"></script>
+<script src="askdot.js"></script>
+<script src="intro.js"></script>
 <script src="actions.js"></script>
 </body>
 </html>

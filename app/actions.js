@@ -34,6 +34,7 @@ async function selectModel(args) {
   else if (screen === 'settings') redraw()
   else show('chat')
   ripple('.modelchip')
+  if (args.key) Dot.play('key')
 }
 async function folderChosen(result) {
   if (result.error) throw Error(result.error)
@@ -50,7 +51,14 @@ async function act(action, v = '') {
     case 'openChat': return openChat(v)
     case 'deleteChat': return deleteChat(v)
     case 'fixKey': return fixKey()
-    case 'pokeDot': return busy ? undefined : setMood('happy', 1200)
+    case 'pokeDot': return Ask.isOpen() || Intro.isOpen() ? Dot.poke() : Ask.open()
+    case 'askDot': return Ask.send(v)
+    case 'closeDot': return Ask.close()
+    case 'dotConnect': Ask.close(); return connect(missingKey() ? state.source : 'openrouter')
+    case 'intro': return Intro.open()
+    case 'introNext': return Intro.next()
+    case 'introBack': return Intro.back()
+    case 'introSkip': return Intro.skip()
     case 'togglePreview':
       if (!paneOpen) return preview()
       paneOpen = false
@@ -215,6 +223,7 @@ function update(type, value) {
     if (state.source === 'codex' && (state.usage?.limitReached || state.usage?.allowed === false)) run('planLimit')
     return
   }
+  if (type === 'dotText') return Ask.stream(value)
   if (type === 'device') return accountUI(value)
   if (type === 'usage') {
     state.usage = value
@@ -244,6 +253,7 @@ async function boot() {
   retro.listen(update)
   appearance()
   show(state.source ? 'chat' : 'setup')
+  if (root.dataset.intro) Intro.open()
   await call('scan', 'all')
 }
-boot().catch(() => toast('Could not load DotBot. Restart to try again.'))
+boot().catch(() => { delete root.dataset.intro; toast('Could not load DotBot. Restart to try again.') })
