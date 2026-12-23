@@ -393,12 +393,13 @@ html #intro button { color: #fff; background: none; }
 html #intro button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 html #intro .i-skip { position: absolute; z-index: 3; top: 12px; right: 18px; padding: 8px 14px; border-radius: 999px; font: 500 14px var(--f-ui); opacity: .85; -webkit-app-region: no-drag; }
 #intro .i-scene { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; width: min(1080px, calc(100% - 96px)); margin: 0 auto; min-height: 0; }
-#intro[data-step="0"] .i-scene { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 26px; text-align: center; }
+#intro[data-step="0"] .i-scene { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 26px; text-align: center; padding-top: 64px; }
 #intro .i-stage { position: relative; justify-self: center; width: min(400px, 52vh); aspect-ratio: 1; display: grid; place-items: center; }
 #intro[data-step="0"] .i-stage { width: min(360px, 46vh); }
 #intro .i-disc { position: absolute; inset: 0; border-radius: 50%; background: #fff; }
 #intro .i-dot { position: relative; z-index: 1; margin-top: 12%; transform-origin: 50% 90%; }
-html #intro button.buddy.hero { width: 168px; height: 168px; margin: 0; }
+/* Smaller in short windows, so his big jump never leaves the top */
+html #intro button.buddy.hero { width: min(168px, 21vh); height: min(168px, 21vh); margin: 0; }
 #intro .i-copy h1 { margin: 0; font: 700 52px/1.05 var(--f-ui); letter-spacing: -.035em; color: #fff; }
 #intro[data-step="0"] .i-copy h1 { font-size: 68px; }
 #intro .i-copy h1 span { display: inline-block; animation: i-rise .55s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(var(--i) * 80ms + 60ms); }

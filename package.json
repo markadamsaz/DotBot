@@ -1,7 +1,7 @@
 {
   "name": "dotbot",
   "productName": "DotBot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build things with free AI and learn to code with Dot.",
   "license": "Apache-2.0",
   "author": "Mark Adams",

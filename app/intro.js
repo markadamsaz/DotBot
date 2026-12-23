@@ -7,9 +7,9 @@ const Intro = (() => {
     { move: 'big_jump', title: 'Meet Dot', text: 'Your free coding buddy. He lives in here, and he\'ll help you build anything.', next: 'Show me how' },
     { move: 'key', title: 'Plug in a free brain', text: 'Dot thinks with free AI models. Get a free key, paste it in once, and you\'re connected.',
       demo: `<div class="i-card"><small>Paste your key</small><div class="i-field">${typed('••••••••••••••••', 0.9)}</div><div class="i-button i-done">${tick}Connected</div></div>` },
-    { move: 'plane', title: 'Say what you want', text: 'Pick a folder, then type it like a text message. You don\'t need to know any code.',
+    { move: 'hop', title: 'Say what you want', text: 'Pick a folder, then type it like a text message. You don\'t need to know any code.',
       demo: `<div class="i-card"><div class="i-field tall">${typed('Make a website about my dog', 0.9)}</div><div class="i-row"><span></span><b class="i-send">${icon('send')}</b></div></div>` },
-    { move: 'brush', title: 'You\'re in charge', text: 'See every change Dot makes. Keep the ones you like and undo the ones you don\'t.',
+    { move: 'wiggle', title: 'You\'re in charge', text: 'See every change Dot makes. Keep the ones you like and undo the ones you don\'t.',
       demo: `<div class="i-card"><small>index.html</small><p class="i-line add" style="--d:.7s">+ &lt;h1&gt;Biscuit&lt;/h1&gt;</p><p class="i-line add" style="--d:.95s">+ &lt;p&gt;A very good boy&lt;/p&gt;</p><p class="i-line del" style="--d:1.2s">- &lt;p&gt;Hello&lt;/p&gt;</p>
         <div class="i-row"><span class="i-button plain">Undo</span><span class="i-button i-press">Keep</span></div>${pointer}</div>` },
     { move: 'rocket', title: 'Watch it come alive', text: 'Your page shows up right next to the chat. Ask for another change and see it update.',
