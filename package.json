@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "postinstall": "node scripts/brand-electron.js",
-    "test": "node --test",
+    "test": "node --test \"app/*.test.js\" \"bridge/*.test.js\" \"engine/*.test.js\" \"finder/*.test.js\" \"tools/*.test.js\"",
     "smoke": "node scripts/smoke.js",
     "dist": "electron-builder --mac --arm64 -c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false",
     "dist:signed": "electron-builder --mac --arm64"

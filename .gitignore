@@ -4,3 +4,4 @@ node_modules/
 /DotBot.app
 dist/
 .DS_Store
+.runtime/

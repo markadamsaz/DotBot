@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-See [the five-minute guide](SETUP.md), [demo instructions](DEMO.md) and [build notes](NOTES.md). Use Ctrl K for commands. You can open **Find free** before connecting any model.
+See [the five-minute guide](SETUP.md) and [demo instructions](DEMO.md). Use Ctrl K for commands. You can open **Find free** before connecting any model.
 
 Local models run on your computer. Online providers receive the prompts and file contents you share with them. Check the privacy and limit details before connecting. Trials and credits may expire.
 
