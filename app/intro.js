@@ -94,7 +94,10 @@ const Intro = (() => {
     mine.classList.add('leaving')
     call('pref', { key: 'introSeen', val: true }).then(value => { state = value }).catch(() => {})
     await animate($('.i-dot', mine), [{ scale: 1 }, { scale: 0 }], { duration: 220, easing: 'ease-in' })
-    await animate($('.i-disc', mine), [{ transform: 'scale(1)' }, { transform: 'scale(9)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.8,.6)' })
+    // Big enough to reach the farthest corner of any window.
+    const disc = $('.i-disc', mine).getBoundingClientRect(), x = disc.left + disc.width / 2, y = disc.top + disc.height / 2
+    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / (disc.width / 2) * 1.03
+    await animate($('.i-disc', mine), [{ transform: 'scale(1)' }, { transform: `scale(${Math.max(9, reach)})` }], { duration: 520, easing: 'cubic-bezier(.6,0,.8,.6)' })
     box = null
     $('.app').inert = false
     Dot.leave()
