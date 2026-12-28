@@ -256,4 +256,4 @@ async function boot() {
   if (root.dataset.intro) Intro.open()
   await call('scan', 'all')
 }
-boot().catch(() => { delete root.dataset.intro; toast('Could not load DotBot. Restart to try again.') })
+boot().catch(() => { delete root.dataset.intro; toast('Could not load ZipCode. Restart to try again.') })

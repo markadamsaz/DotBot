@@ -1,4 +1,4 @@
-// Dot, the DotBot character: 3D renders (app/dot/*.webm, transparent) drawn on one canvas that moves to whichever
+// Dot, the ZipCode character: 3D renders (app/dot/*.webm, transparent) drawn on one canvas that moves to whichever
 // .buddy slot is on screen. Every clip starts and ends on the same rest pose, so any clip can follow any other
 // without a visible cut. Moods: idle, thinking, working, waiting, happy, sad.
 const dotGuy = (size = '') => `<button class="buddy ${size}" data-do="pokeDot" aria-label="Dot" title="Dot"></button>`

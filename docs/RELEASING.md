@@ -1,25 +1,25 @@
 # Releasing the Mac app
 
-`npm run dist` builds `dist/DotBot-<version>-arm64.dmg`: a window with the DotBot app and an
+`npm run dist` builds `dist/ZipCode-<version>-arm64.dmg`: a window with the ZipCode app and an
 Applications shortcut, so people drag the app across to install it. No Apple Developer account is
 needed: the app gets a free local (ad-hoc) signature. Never ship it with no signature at all, or
 macOS can call the download "damaged" and offer no way to open it.
 
 ## Publishing
 
-markadamsaz.com/dotbot downloads `releases/latest/download/DotBot-mac.dmg`, so every GitHub release
+markadamsaz.com/zipcode downloads `releases/latest/download/ZipCode-mac.dmg`, so every GitHub release
 needs the installer attached under exactly that name:
 
 ```bash
-cp dist/DotBot-<version>-arm64.dmg dist/DotBot-mac.dmg
-gh release create v<version> dist/DotBot-mac.dmg --title "DotBot <version>" --generate-notes
+cp dist/ZipCode-<version>-arm64.dmg dist/ZipCode-mac.dmg
+gh release create v<version> dist/ZipCode-mac.dmg --title "ZipCode <version>" --generate-notes
 ```
 
 ## Optional: signing and notarizing (needed for the normal "downloaded from the Internet" prompt)
 
 Without this, macOS blocks the downloaded app with "Apple could not verify…", and people have to
 allow it in System Settings → Privacy & Security → Open Anyway. With it, they see the usual
-"DotBot is an app downloaded from the Internet. Are you sure you want to open it?" and click Open.
+"ZipCode is an app downloaded from the Internet. Are you sure you want to open it?" and click Open.
 
 One-time setup:
 
@@ -43,7 +43,7 @@ electron-builder finds the Developer ID certificate, signs everything with the h
 Check the result with:
 
 ```bash
-spctl -a -vv "dist/mac-arm64/DotBot.app"
+spctl -a -vv "dist/mac-arm64/ZipCode.app"
 ```
 
 It should say `accepted` and `source=Notarized Developer ID`.

@@ -8,7 +8,7 @@ const { cleanEnv, temp, attach } = require('./windows')
 async function test() {
   const base = temp('start')
   const root = path.resolve(__dirname, '..')
-  const cwd = path.join(base, 'DotBot source')
+  const cwd = path.join(base, 'ZipCode source')
   const env = cleanEnv()
   fs.cpSync(root, cwd, { recursive: true, filter: file =>
     !['.git', 'node_modules', 'dist', '.runtime'].includes(path.basename(file)) && !path.basename(file).startsWith('.env') })
@@ -19,13 +19,13 @@ async function test() {
   for (const run of ['first', 'second']) {
     const profile = path.join(base, run)
     const start = performance.now()
-    const child = spawn(process.env.ComSpec, ['/d', '/c', '.\\START-DOTBOT.cmd', '--remote-debugging-port=0',
+    const child = spawn(process.env.ComSpec, ['/d', '/c', '.\\START-ZIPCODE.cmd', '--remote-debugging-port=0',
       '--user-data-dir=' + profile], { cwd, env, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true })
     const closed = once(child, 'exit')
     const page = await attach(child, profile, 600000)
     try {
       const seconds = ((performance.now() - start) / 1000).toFixed(1)
-      assert.equal(await page.title(), 'DotBot')
+      assert.equal(await page.title(), 'ZipCode')
       assert.ok(fs.existsSync(path.join(cwd, '.runtime/ready')))
       assert.ok(fs.readdirSync(path.join(cwd, '.runtime/node'), { recursive: true }).some(f => f.endsWith('node.exe')))
       if (installed) assert.equal(fs.statSync(lock).mtimeMs, installed)

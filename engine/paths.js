@@ -6,5 +6,5 @@ const resources = path.basename(root) === 'app.asar' ? root + '.unpacked' : root
 module.exports = {
   cli: path.join(resources, 'node_modules/@openai/codex/bin/codex.js'),
   finder: path.join(resources, 'finder/server.js'),
-  sample: path.join(resources, 'demo/dotbot-demo')
+  sample: path.join(resources, 'demo/zipcode-demo')
 }

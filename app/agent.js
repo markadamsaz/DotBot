@@ -42,7 +42,7 @@ async function reader({ userData, folder, source, model, env, onEvent, tools }) 
     rpc.initialized()
     const session = await rpc.request('thread/start', {
       cwd: folder, model: provider.model, modelProvider: provider.id, sandbox: 'read-only', approvalPolicy: 'never',
-      ephemeral: true, baseInstructions: 'You are DotBot in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
+      ephemeral: true, baseInstructions: 'You are ZipCode in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
       dynamicTools: [{ type: 'function', name: 'read_file', description: 'Read a relative path', deferLoading: false,
         inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false } }]
     })
@@ -167,7 +167,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       const action = { '/hardware': 'check_hardware', '/setup': 'setup_local_model', '/keep': 'keep_free' }[text.trim()]
       if (typeof action === 'string') return await toolSession.call(action, {})
       const key = presets[source]?.key
-      if (key && !env[key]) throw failure({ code: 'key', say: 'DotBot needs your ' + presets[source].name + ' key. Paste it to start chatting.' })
+      if (key && !env[key]) throw failure({ code: 'key', say: 'ZipCode needs your ' + presets[source].name + ' key. Paste it to start chatting.' })
       if (!engine) {
         const start = mode === 'read' ? reader : startEngine
         const tools = { call: (name, params) => toolSession.call(name, params) }

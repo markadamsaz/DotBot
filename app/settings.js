@@ -6,7 +6,7 @@ function appearanceSettings(full) {
     row('Reduce motion', 'Also respects your system preference.', toggle('motion', state.motion)) +
     row('Text size', 'Chat and file changes', seg('large', [['off', 'Default'], ['on', 'Large']], state.large ? 'on' : 'off')) +
     row('Click sounds', 'A quiet click when you press a key.', toggle('sounds', state.sounds)) +
-    (full ? row('Meet Dot', 'See how DotBot works in under a minute.', button('Watch the intro again', 'intro')) +
+    (full ? row('Meet Dot', 'See how ZipCode works in under a minute.', button('Watch the intro again', 'intro')) +
       row('Demo mode', 'Use the sample project and mask personal paths and keys.', toggle('demo', state.demo)) +
       row('Recording window', 'Fit a 1440 × 900 capture.', button('Resize', 'window', 'size')) +
       (state.demo ? row('Reset sample', 'Archive this take and restore the original files.', button('Reset', 'reset')) : '') : '')

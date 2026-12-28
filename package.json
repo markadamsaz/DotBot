@@ -1,7 +1,7 @@
 {
-  "name": "dotbot",
-  "productName": "DotBot",
-  "version": "0.2.2",
+  "name": "zipcode",
+  "productName": "ZipCode",
+  "version": "0.3.0",
   "description": "Build things with free AI and learn to code with Dot.",
   "license": "Apache-2.0",
   "author": "Mark Adams",
@@ -27,8 +27,8 @@
     "playwright-core": "1.66.1"
   },
   "build": {
-    "appId": "com.markadamsaz.dotbot",
-    "productName": "DotBot",
+    "appId": "com.markadamsaz.zipcode",
+    "productName": "ZipCode",
     "copyright": "Copyright © 2026 Mark Adams",
     "asar": false,
     "directories": {
@@ -66,8 +66,8 @@
       ]
     },
     "dmg": {
-      "title": "DotBot",
-      "artifactName": "DotBot-${version}-${arch}.dmg",
+      "title": "ZipCode",
+      "artifactName": "ZipCode-${version}-${arch}.dmg",
       "window": {
         "width": 540,
         "height": 380

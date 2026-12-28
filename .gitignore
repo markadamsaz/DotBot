@@ -1,7 +1,7 @@
 node_modules/
 .env*
 *.log
-/DotBot.app
+/ZipCode.app
 dist/
 .DS_Store
 .runtime/

@@ -5,7 +5,7 @@ const { startEngine } = require('../engine');
 
 async function smoke() {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'retro-code-'));
-  const userData = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'DotBot', 'smoke');
+  const userData = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'ZipCode', 'smoke');
   const engine = await startEngine({
     folder, userData, source: 'ollama', model: 'qwen3-vl:8b-instruct',
     onApproval() { console.log('Declined command'); return false; },
@@ -16,8 +16,8 @@ async function smoke() {
   });
   const timer = setTimeout(() => engine.close(), 180000);
   try {
-    await engine.turn('Use the write_file tool now to add hello.txt in the working directory. Its only line must be Hello DotBot. Do not use any shell commands. After applying the patch, say Done.');
-    if ((await fs.readFile(path.join(folder, 'hello.txt'), 'utf8')).trim() !== 'Hello DotBot') {
+    await engine.turn('Use the write_file tool now to add hello.txt in the working directory. Its only line must be Hello ZipCode. Do not use any shell commands. After applying the patch, say Done.');
+    if ((await fs.readFile(path.join(folder, 'hello.txt'), 'utf8')).trim() !== 'Hello ZipCode') {
       throw Error('Unexpected file contents');
     }
     console.log('Verified', path.join(folder, 'hello.txt'));

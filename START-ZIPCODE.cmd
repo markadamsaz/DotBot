@@ -2,11 +2,11 @@
 setlocal
 cd /d "%~dp0" || exit /b 1
 if exist ".runtime\ready" if exist "node_modules\electron\dist\electron.exe" goto launch
-echo Preparing DotBot for this folder.
+echo Preparing ZipCode for this folder.
 powershell.exe -NoProfile -NonInteractive -Command "& ([scriptblock]::Create((Get-Content -Raw -LiteralPath '.\scripts\prepare.ps1')))"
 if errorlevel 1 goto failed
 :launch
-echo Starting DotBot.
+echo Starting ZipCode.
 "node_modules\electron\dist\electron.exe" . %*
 exit /b %errorlevel%
 :failed

@@ -126,7 +126,7 @@ function onboard() {
   if (n === 0) renderSetup()
   if (n === 1) {
     if (state.demo) {
-      $('.drop .type').textContent = 'dotbot-demo'
+      $('.drop .type').textContent = 'zipcode-demo'
       $('.drop .btn').textContent = 'Open sample folder'
       $('.drop p').textContent = 'Demo mode keeps personal folders out of the recording.'
     }

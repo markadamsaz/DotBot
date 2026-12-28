@@ -43,4 +43,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 Write-Host 'Preparing the desktop app.'
 & $node -e "require('electron'); require.resolve('@openai/codex-win32-x64/package.json')"
 if ($LASTEXITCODE -ne 0) { throw 'Desktop setup failed.' }
-Set-Content -LiteralPath (Join-Path $runtime 'ready') -Value 'DotBot' -Encoding Ascii
+Set-Content -LiteralPath (Join-Path $runtime 'ready') -Value 'ZipCode' -Encoding Ascii
