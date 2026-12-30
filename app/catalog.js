@@ -33,6 +33,16 @@ function merge(list, source, models, date, kind, meta) {
   }
 }
 
+// Pay-by-use models on OpenRouter that can use tools. Routers with no fixed price and batch-only routes are left out.
+function paidRows(models) {
+  return models.flatMap(m => {
+    const input = Number(m.pricing?.prompt) * 1e6, output = Number(m.pricing?.completion) * 1e6
+    if (typeof m.id !== 'string' || /[\x00-\x1f\x7f]|:batch$/.test(m.id) || !(input >= 0) || !(output >= 0) || !(input + output > 0)) return []
+    if (!m.architecture?.output_modalities?.includes('text') || !m.supported_parameters?.includes('tools')) return []
+    return [{ source: 'openrouter', name: 'OpenRouter', model: m.id, context: m.context_length, created: m.created, access: 'Paid', price: { input, output } }]
+  }).sort((a, b) => a.price.input + a.price.output - b.price.input - b.price.output)
+}
+
 function tagged(row, verified) {
   const key = row.source + '/' + row.model
   const e = evidence.get(key)
@@ -47,7 +57,7 @@ function catalog(userData, environment, publish) {
   if (!fs.existsSync(file)) fs.copyFileSync(require.resolve('../finder/free-sources.json'), file)
   const list = JSON.parse(fs.readFileSync(file))
   const save = () => fs.writeFileSync(file, JSON.stringify(list), { mode: 0o600 })
-  const data = { rows: [], checks: {}, leads: [], feeds: [], extra: [], ended: [], hardware: null }
+  const data = { rows: [], paid: [], checks: {}, leads: [], feeds: [], extra: [], ended: [], hardware: null }
   const verified = Object.create(null)
   for (const s of list) for (const m of s.models || []) {
     if (m.verified) verified[s.id + '/' + m.id] = m.verified
@@ -70,6 +80,7 @@ function catalog(userData, environment, publish) {
       }
       const json = await res.json()
       const models = source === 'ollama' ? json.models : json.data
+      if (source === 'openrouter' && Array.isArray(models)) data.paid = paidRows(models)
       const filtered = Array.isArray(models) && source === 'openrouter' ? models.filter(m =>
         !Number(m.pricing?.request ?? 0) && m.pricing?.prompt === '0' && m.pricing.completion === '0' &&
         m.architecture?.output_modalities?.includes('text') && m.supported_parameters?.includes('tools')) : models
@@ -170,4 +181,4 @@ function catalog(userData, environment, publish) {
   }
   return { data, scan, seen, models, offers, seed: seed.find(r => r.access === 'app-only' && r.retro_code === false && r.limits.includes('429')) }
 }
-module.exports = { catalog, tagged, merge, local }
+module.exports = { catalog, tagged, merge, local, paidRows }

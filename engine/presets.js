@@ -12,13 +12,17 @@ const presets = {
   sambanova:  { name: 'SambaNova', base: 'https://api.sambanova.ai/v1', key: 'SAMBANOVA_API_KEY', mode: 'bridge' },
   cloudflare: { name: 'Cloudflare Workers AI', base: 'https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1', key: 'CLOUDFLARE_API_TOKEN', mode: 'bridge' },
   huggingface:{ name: 'Hugging Face', base: 'https://router.huggingface.co/v1', key: 'HF_TOKEN', mode: 'native-first' },
+  // Pay-by-use sources with the person's own key. Never free, never chosen automatically.
+  deepseek:   { name: 'DeepSeek', base: 'https://api.deepseek.com', key: 'DEEPSEEK_API_KEY', mode: 'native', billed: true, defaultModel: 'deepseek-flash' },
+  openai:     { name: 'OpenAI', base: 'https://api.openai.com/v1', key: 'OPENAI_API_KEY', mode: 'native', billed: true, defaultModel: 'gpt-6-luna' },
+  anthropic:  { name: 'Claude (Anthropic)', base: 'https://api.anthropic.com/v1', key: 'ANTHROPIC_API_KEY', mode: 'bridge', billed: true, defaultModel: 'claude-haiku-5-5' },
   // Optional paid-plan path: the engine's built-in OpenAI provider, signed in by Codex's own ChatGPT login.
   // ZipCode never handles the token. Never offered by keep_free.
   codex:      { name: 'Your ChatGPT plan (Codex)', mode: 'codex-plan', paid: true }
 };
 
 // Sources that cost nothing. keep_free and the finder only ever choose from this list.
-const freeSources = Object.keys(presets).filter(source => !presets[source].paid);
+const freeSources = Object.keys(presets).filter(source => !presets[source].paid && !presets[source].billed);
 
 function select({ source, model, accountId = process.env.CLOUDFLARE_ACCOUNT_ID }) {
   if (!Object.hasOwn(presets, source)) throw Error('Unknown source');

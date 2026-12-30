@@ -1,4 +1,4 @@
-const sections = ['Model and keys', 'Safety', 'Appearance', 'Find free', 'About']
+const sections = ['Model and keys', 'Skills', 'Safety', 'Appearance', 'Find free', 'About']
 const row = (heading, note, control = '') => `<div class="setrow"><div class="l"><b>${heading}</b><span>${note}</span></div>${control}</div>`
 const theme = (system = true) => seg('mode', [['dark', 'Dark'], ['light', 'Light'], ...(system ? [['system', 'System']] : [])], state.mode)
 function appearanceSettings(full) {
@@ -20,8 +20,9 @@ function modelSettings() {
   const id = state.source
   const key = presets[id]?.key
   return `<p>Keys are encrypted on this device. You can also set an environment variable.</p>` +
-    row('Source', 'Where the model runs', button(esc(provider(id)) + (id === 'codex' ? paid() : ''), 'sources')) +
+    row('Source', 'Where the model runs', button(esc(provider(id)) + (id === 'codex' ? paid() : state.paid ? paid('paid') : ''), 'sources')) +
     row('Model', 'See capabilities and evidence', button(esc(modelName()) + (id === 'codex' ? paid() : ''), 'picker', '', 'btn mono')) +
+    row('Paid models', 'Use your own key for DeepSeek, Claude, GPT and more. Not free, but many cost pennies.', button('See paid models', 'paidList')) +
     (key ? row(esc(provider(id)) + ' key', esc(sources[id].account), `<span class="keyfield">${esc(key)} ${esc(state.keys[key])}</span>` + button('Replace', 'replace', id)) :
       id === 'codex' ? row('Your plan ' + paid(), esc(state.plan.name), button('Sign out', 'account', 'logout')) :
       row('Key storage', 'Local models need no key.', button('Manage keys', 'sources'))) +
@@ -33,6 +34,7 @@ function renderSettings() {
   $('.snav').innerHTML = sections.map(s => button(s, 'section', s, 'nav' + (s === section ? ' on' : ''))).join('') + dotGuy('mid')
   const pages = {
     'Model and keys': modelSettings,
+    Skills: skillSettings,
     Safety: () => safety() + '<p>Read only disables commands and file edits. Commands with uncertain scope always require your approval. The workspace sandbox stays on.</p>',
     Appearance: () => appearanceSettings(true),
     'Find free': () => row('Live catalogs', 'Local servers and provider models', button('Check now', 'sweep')) +
@@ -43,6 +45,20 @@ function renderSettings() {
   }
   $('.settings .body').innerHTML = `<h2>${section}</h2>` + pages[section]()
   Dot.mount()
+}
+function skillSettings() {
+  return `<p>Skills are notes ZipCode follows in every new chat, so it gets better at working your way. It offers to save one when you correct it or it learns something worth repeating. You can also just say "save this as a skill".</p>
+    <div class="line">${button('New skill', 'skillNew', '', 'btn go')}</div>` +
+    (state.skills.map(s => row(esc(s.name), esc(s.description), `<span class="line">${button('Edit', 'skillEdit', s.name)}${button('Delete', 'skillDelete', s.name)}</span>`)).join('') ||
+      row('No skills yet', 'Your saved skills show up here.'))
+}
+function skillEditor(skill) {
+  openPopup('skill', skill ? 'Edit skill' : 'New skill', `<div class="form">
+    <label>Name<input id="skillName" maxlength="48" placeholder="my-website-style" value="${esc(skill?.name)}"></label>
+    <label>When should ZipCode use it?<input id="skillWhen" maxlength="200" placeholder="Any time I ask for a web page" value="${esc(skill?.description)}"></label>
+    <label>What should it do?<textarea id="skillText" rows="9" maxlength="12000" placeholder="Use big rounded buttons, soft colors and short sentences.">${esc(skill?.instructions)}</textarea></label>
+    <p>Never put keys or passwords in a skill. Your AI model reads it.</p>
+    <div class="line"><span class="sp"></span>${button('Save skill', 'skillSave', skill?.name || '', 'btn go')}</div></div>`)
 }
 let loggingIn = false
 function accountUI(code) {
@@ -84,6 +100,7 @@ function matches() {
   const q = $('#query').value.trim().toLowerCase()
   const list = [['free', 'Find free models now', 'sweep', '', 'Live catalogs and feeds'], ['keep-free', 'Switch to a free model', 'picker', '', shortcut('M')],
     ['folder', 'Open folder', 'go', 'folder', shortcut('O')], ['look', root.dataset.mode === 'dark' ? 'Light mode' : 'Dark mode', 'theme', '', shortcut('Shift L')],
+    ['paid', 'Paid models', 'paidList', '', 'Not free, but cheap'], ['ok', 'Skills', 'section', 'Skills', '/skills'],
     ['settings', 'Settings', 'go', 'settings', shortcut(',')], ['new', 'New chat', 'newChat', '', shortcut('N')],
     ['setup', 'Set up a local model', 'toolStart', '/setup', '/setup'], ['hardware', 'Check my hardware', 'toolStart', '/hardware', '/hardware'], ['keep-free', 'Keep it free', 'toolStart', '/keep', '/keep'], ['chat', '/free', 'agentFree', '', 'Check free models and offers']]
     .filter(item => item[1].toLowerCase().includes(q))

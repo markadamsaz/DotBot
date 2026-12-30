@@ -28,7 +28,9 @@ function renderSetup() {
   const waiting = !chosen && (!scans.models || scans.models.busy)
   next.disabled = Boolean(waiting)
   next.textContent = waiting ? 'Checking…' : !chosen ? 'See sources' : (local.includes(chosen) ? 'Use ' : 'Set up ') + provider(chosen)
-  $('.choices').innerHTML = [primary, 'openrouter', 'nvidia', 'more'].map(id => {
+  $('.choices').innerHTML = [primary, 'openrouter', 'nvidia', 'more', 'paid'].map(id => {
+    if (id === 'paid') return button(tile('paid') + `<div><b>Use a paid model</b><span>DeepSeek, Claude, GPT and more with your own key. Not free, but many cost pennies.</span></div><div class="end">${paid('paid')}</div>`,
+      'paidList', '', 'choice wide')
     const more = id === 'more', onPC = local.includes(id)
     const count = data.checks[id]
     const title = more ? 'More sources' : provider(id) + (onPC ? ', on this PC' : '')
@@ -49,12 +51,58 @@ function renderSetup() {
     button(icon('finder') + (scans.offers?.error ? 'Retry feed check' : scans.offers?.busy ? feedProgress.size + ' feeds returned' : count + ' feeds checked'), scans.offers?.error ? 'scan' : 'offers', 'offers', '') +
     button('All checks', 'checks', '', 'link')
 }
+const billed = () => Object.keys(presets).filter(id => presets[id].billed)
+const money = n => '$' + (n < 0.1 && n ? Number(n.toFixed(3)) : n.toFixed(2))
+const priceText = p => money(p.input) + ' in · ' + money(p.output) + ' out, per million tokens'
+// A small web page takes the engine a few calls: about 100,000 tokens read and 15,000 written.
+function guess(p) {
+  const cents = p.input * 10 + p.output * 1.5
+  return cents < 1 ? 'under 1¢' : cents < 100 ? 'about ' + Math.round(cents) + '¢' : 'about $' + (cents / 100).toFixed(2)
+}
+const cheap = () => data.paid.filter(r => r.model.startsWith('deepseek/') && !r.model.includes(':') && r.price.output <= 1)
+  .sort((a, b) => b.created - a.created).slice(0, 3)
+function paidRow(r) {
+  return button(tile(r.source) + `<div><b>${esc(r.model)}</b><small>${esc(priceText(r.price))}</small></div><span class="sp"></span><span class="cost">${guess(r.price)}<small>per small page</small></span>`,
+    'paidModel', r.model, 'listrow')
+}
+function paidMatches() {
+  const words = $('#paidQuery').value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const found = data.paid.filter(r => words.every(w => r.model.toLowerCase().includes(w)))
+  const picks = cheap()
+  $('#paidMatches').innerHTML = (words.length ? '' : (picks.length ? '<div class="grp">Newest cheap DeepSeek models</div>' + picks.map(paidRow).join('') : '') +
+    '<div class="grp">Use a key from another company</div>' + billed().map(id => button(tile('paid') + `<div><b>${esc(provider(id))}</b><small>${esc(sources[id].limits)}</small></div><span class="sp"></span>${paid(state.keys[presets[id].key] ? 'key set' : 'paid')}`, 'connect', id, 'listrow')).join('') +
+    '<div class="grp">Everything on OpenRouter, cheapest first</div>') +
+    (found.slice(0, 40).map(paidRow).join('') || `<p>${data.paid.length ? 'No paid model matches that.' : 'The OpenRouter price list has not loaded. ' + button('Retry', 'scan', 'models', 'link')}</p>`) +
+    (found.length > 40 ? `<p>${found.length - 40} more. Type a name to narrow it down.</p>` : '')
+}
+function paidList() {
+  openPopup('paid', 'Paid models', `<div class="paidnote">${icon('paid')}<p><b>These are not free.</b> You pay the provider for what you use, from credit on your own account. ZipCode adds nothing on top. Cheap ones like DeepSeek usually cost pennies. The cost per page is a rough guess: big projects and long chats cost more.</p></div>
+    <div class="form"><input id="paidQuery" placeholder="Search models, such as deepseek" aria-label="Search paid models" autocomplete="off"></div><div id="paidMatches"></div>`)
+  paidMatches()
+}
+function connectPaid(id, model, replace = false) {
+  const s = sources[id], p = presets[id], key = state.keys[p.key]
+  const direct = Boolean(p.billed), row = !direct && data.paid.find(r => r.model === model)
+  model ||= (state.source === id && state.model) || p.defaultModel
+  selection = { id, model, replace, paid: true }
+  const credit = direct ? s.credit : 'https://openrouter.ai/settings/credits'
+  openPopup('connect', esc(p.name), `<div class="form">
+    <div class="line">${tile(direct ? 'paid' : id)}<h2>${esc(direct ? p.name : model)}</h2><span class="sp"></span>${paid('paid')}</div>
+    <div class="paidnote">${icon('paid')}<p><b>This model is not free.</b> ${row ? `It costs ${esc(priceText(row.price))}. A small web page is ${guess(row.price)}, as a rough guess.` : `${esc(p.name)} charges you for what you use. Check the ${link('current prices', direct ? s.url : 'https://openrouter.ai/' + model)}.`}
+      The money comes from credit on your own ${esc(p.name)} account, so add a small amount and set a limit there. ${link('Add credit', credit)}</p></div>
+    <p>${esc(direct ? s.privacy : 'Your messages and the files you share go to OpenRouter and the company running the model.')}</p>
+    <div>${button('Get a key', 'link', s.signup)} <span class="mono">${esc(p.key)} ${esc(key)}</span></div>
+    ${!key || replace ? '<input type="password" autocomplete="off" id="secret" placeholder="Paste your key" aria-label="Provider key">' : button('Replace key', 'replacePaid', '', 'link')}
+    ${direct ? `<label>Model<input id="custom" list="paidIds" placeholder="Model ID" value="${esc(model)}"></label><datalist id="paidIds">${s.models.map(m => `<option value="${esc(m)}"></option>`).join('')}</datalist>` : ''}
+    <div class="line">${button('See other models', 'paidList')}<span class="sp"></span>${button('Use paid model', 'select', '', 'btn go')}</div></div>`)
+}
 function sourceList() {
   const order = [...local, 'openrouter', 'nvidia', ...freeSources.filter(id => ![...local, 'openrouter', 'nvidia'].includes(id))]
   openPopup('sources', 'Choose a source', order.map(id => {
     const r = sources[id]
     return button(tile(id) + `<div><b>${esc(provider(id))}</b><small>${esc(r.account)} · ${esc(r.privacy)}</small></div><span class="sp"></span>${stamp(esc(summary(id)))}`, 'connect', id, 'listrow')
   }).join('') +
+    button(tile('paid') + `<div><b>Paid models with your own key</b><small>DeepSeek, Claude, GPT and more. Not free, but many cost pennies.</small></div><span class="sp"></span>${paid('paid')}`, 'paidList', '', 'listrow') +
     `<div class="listrow">${tile('closed')}<div><b>OpenCode Zen: free inside the OpenCode app only</b>
       <small>Refuses calls from other apps (HTTP 429 FreeUsageLimitError, checked 19 Dec).</small></div>${link('OpenCode', closed.link)}</div>` +
     button(tile('codex') + `<div><b>${provider('codex')}</b><small>Already pay for ChatGPT? Use that plan here.</small></div><span class="sp"></span>${paid()}`, 'account', 'status', 'listrow'))
@@ -74,6 +122,7 @@ function evidenceFor(row) {
 function options(id) { return [...rows(id), ...(data.pickers?.[id] || [])] }
 function connect(id, requested, replace = false) {
   if (id === 'codex') return accountUI()
+  if (presets[id].billed || (state.source === id && state.paid && (requested ? requested === state.model : replace))) return connectPaid(id, requested || (state.source === id ? state.model : ''), replace)
   const s = sources[id], p = presets[id]
   const choices = options(id)
   const model = requested || (state.source === id && state.model) || choices.find(r => r.model === p.defaultModel)?.model || choices[0]?.model
@@ -106,8 +155,10 @@ function modelEvidence() {
 function picker() {
   const top = best()
   openPopup('picker', 'Switch model', (top ? `<div class="grp">Best free coding model right now</div>${pickRow(top)}` : '') +
+    button(tile('paid') + '<div><b>Paid models</b><small>DeepSeek, Claude, GPT and more, with your own key. Not free, but many cost pennies.</small></div><span class="sp"></span>' + paid('paid'), 'paidList', '', 'listrow') +
     `<div class="grp">Local and zero-price models</div>${data.rows.filter(r => ['Zero price', 'Local'].includes(r.access) && r !== top).map(pickRow).join('')}
     ${state.source === 'codex' ? button(provider('codex') + paid(), 'account', 'status', 'listrow') : ''}
+    <div class="grp">Not free, but cheap</div>${cheap().map(paidRow).join('')}
     ${button('All sources and keys', 'sources', '', 'listrow')}`)
 }
 function pickRow(r) {
@@ -177,7 +228,7 @@ function report(kind) {
   const line = (text, action = '') => `<div class="listrow"><div>${text}</div><span class="sp"></span>${action}</div>`
   if (kind === 'checks') {
     openPopup(kind, 'Live checks', line(data.hardware ? esc(data.hardware.gpu || 'CPU') + ' · ' + data.hardware.ramGB + ' GB RAM' : 'Hardware', button('Retry', 'scan', 'hardware')) +
-      Object.keys(sources).map(id => line(esc(provider(id)) + ' · ' + esc(summary(id)), button('Retry', 'scan', 'models'))).join('') +
+      Object.keys(sources).filter(id => !presets[id]?.billed).map(id => line(esc(provider(id)) + ' · ' + esc(summary(id)), button('Retry', 'scan', 'models'))).join('') +
       line('Feed sweep · ' + data.feeds.length + ' / ' + feedCount, button('Retry sweep', 'scan', 'offers')) +
       data.feeds.map(f => line(esc(f.name) + ' · ' + esc(f.ok ? 'Checked' : f.skipped || 'Unavailable'), !f.ok && !f.skipped ? button('Retry', 'scan', 'offers') : '')).join(''))
   } else if (kind === 'credits') {

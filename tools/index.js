@@ -100,7 +100,8 @@ function createTools({ userData, folder, env = {}, current = {}, error, finder =
     const snapshot = await scan()
     choices = candidates(snapshot, current, env)
     const left = snapshot.freeRequestsLeft
-    const say = (diagnosis || 'Stay on free AI.') + (left == null ? '' : ' OpenRouter free requests left: ' + left + '.')
+    const broke = current.paid && /^(Payment|Usage quota)/.test(diagnosis)
+    const say = (broke ? presets[current.source].name + ' says you are out of credit. Add credit on their site, or go free.' : diagnosis || 'Stay on free AI.') + (left == null ? '' : ' OpenRouter free requests left: ' + left + '.')
     if (!choices.length) return result(keep, 'done', say + ' No other verified free models are available right now.')
     return result(keep, 'options', say + ' Choose a free model.', choices.map((c, i) => option(String(i + 1), c.label)))
   }

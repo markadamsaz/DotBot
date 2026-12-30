@@ -36,6 +36,7 @@
       <div class="msgs" role="log"></div>
       <div class="perch"><div class="activity" role="status" aria-live="polite" hidden></div></div>
       <div class="keynote" hidden></div>
+      <div class="asking" hidden></div>
       <div class="composer">
         <textarea rows="2" class="in" placeholder="Ask for a change, or type / for commands" aria-label="Message"></textarea>
         <div class="row">
@@ -77,7 +78,7 @@
 </template>
 <template id="t-setup">
   <div class="hl">Pick a <span class="acc">free</span> model</div>
-  <p>Local models stay on your PC and need no account. Online models need a key you paste in once.</p>
+  <p>Local models stay on your PC and need no account. Online models need a key you paste in once. Want something stronger? Paid models work too, and many cost pennies.</p>
   <div class="choices"></div><div class="checks"></div>
 </template>
 <template id="t-folder">
@@ -102,6 +103,7 @@
 <script src="renderer.js"></script>
 <script src="finder.js"></script>
 <script src="chat.js"></script>
+<script src="questions.js"></script>
 <script src="settings.js"></script>
 <script src="askdot.js"></script>
 <script src="intro.js"></script>

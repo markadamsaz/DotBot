@@ -10,6 +10,9 @@ const { catalog, local } = require('./catalog')
 const { review, read, archive } = require('./workspace')
 const { agent } = require('./agent')
 const { ask } = require('./ask')
+const { skills, clean } = require('./skills')
+const { answered } = require('../engine/host')
+const paidSources = require('../engine/paid.json')
 const preview = require('./preview')
 preview.registerScheme()
 
@@ -50,7 +53,7 @@ let sounds = demo || prefs.sounds
 const sample = path.join(userData, 'zipcode-demo')
 let win, folder, activeReview, selected = demo ? {} : prefs.selected || {}
 let account, login, plan = {}, usage, waiting, attachment, changing = false
-const envNames = new Set([...feeds.map(f => f.env), ...freeSources.map(k => presets[k].key), 'CLOUDFLARE_ACCOUNT_ID'].filter(Boolean))
+const envNames = new Set([...feeds.map(f => f.env), ...Object.values(presets).map(p => p.key), 'CLOUDFLARE_ACCOUNT_ID'].filter(Boolean))
 function environment() {
   const env = {}
   for (const key of envNames) {
@@ -91,14 +94,47 @@ function emit(type, data) {
     hunks: file.hunks.map(h => ({ ...h, lines: h.lines.map(masked) })) }))
   win.webContents.send('update', type, data)
 }
-async function approve({ command, outside }) {
-  if (waiting) return false
-  const pending = waiting = Promise.withResolvers()
-  emit('approval', { command: masked(command), outside })
-  return pending.promise
+// One popup at a time. Anything else the model asks for waits its turn. Stop answers all of them with "no".
+let prompts = Promise.resolve(), stops = 0
+function prompt(kind, data, none) {
+  const started = stops
+  const job = prompts.then(async () => {
+    if (started !== stops) return none
+    waiting = { kind, none, ...Promise.withResolvers() }
+    emit(kind, data)
+    return waiting.promise
+  })
+  prompts = job.catch(() => {})
+  return job
+}
+function settle(kind, value) {
+  if (waiting?.kind !== kind) return
+  const { resolve } = waiting
+  waiting = null
+  resolve(value)
+}
+function dropPrompts() { stops++; if (waiting) settle(waiting.kind, waiting.none) }
+const approve = ({ command, outside }) => prompt('approval', { command: masked(command), outside }, false)
+async function askUser(list) {
+  const answers = await prompt('question', list.map(q => ({ ...q, question: masked(q.question) })), null)
+  return answers && answered(list, answers)
+}
+const library = () => skills(path.join(userData, demo ? 'demo-skills' : 'skills'))
+const skillBox = {
+  list: () => library().list(),
+  read: name => library().read(name),
+  // Skills steer every later chat, so the person always sees one before it is kept.
+  async offer(value) {
+    const skill = clean({ name: value?.name, description: masked(value?.description), instructions: masked(value?.instructions) })
+    if (!await prompt('skill', { ...skill, update: Boolean(library().read(skill.name)) }, false)) return false
+    library().save(skill)
+    emit('skills', library().list())
+    emit('step', 'Saved skill ' + skill.name)
+    return true
+  }
 }
 const finder = catalog(userData, environment, emit)
-const chat = agent({ userData, catalog: finder, environment, emit, approve, getTools, redact: masked })
+const chat = agent({ userData, catalog: finder, environment, emit, approve, askUser, skills: skillBox, getTools, redact: masked })
 let dotChat
 let checklist, generation = 0
 function resetTools() {
@@ -144,7 +180,7 @@ function view() {
   })
   const allowed = Object.keys(prefs.permissions).map((dir, id) => ({ id, label: label(dir), dir }))
     .filter(r => prefs.permissions[r.dir] === 'allow' && (!demo || r.dir === sample)).map(({ id, label }) => ({ id, label }))
-  return { ...selected, folder: folder && path.basename(folder), folderKey: demo ? 'demo' : folder, mode: prefs.mode, motion: prefs.motion, large: prefs.large,
+  return { ...selected, folder: folder && path.basename(folder), folderKey: demo ? 'demo' : folder, skills: library().list(), mode: prefs.mode, motion: prefs.motion, large: prefs.large,
     demo, sounds, permission: mode(), allowed, keys, locked: Object.keys(prefs.vault).filter(name => !env[name]), recents, plan, usage, version: app.getVersion() }
 }
 function useFolder(dir) {
@@ -194,21 +230,25 @@ async function accountAction(action) {
   }
   await refreshAccount()
 }
-function chooseModel({ source, model, key, accountId }) {
+function chooseModel({ source, model, key, accountId, agreed }) {
   if (!Object.hasOwn(presets, source)) throw Error('Unknown source')
   if (source === 'codex' && !plan.signedIn) throw Error('Sign in first')
+  const paid = Boolean(presets[source].billed || (source === 'openrouter' && (finder.data.paid.some(r => r.model === model) ||
+    (selected.paid && selected.source === source && selected.model === model))))
+  // Never start spending someone's credit unless they pressed the button that says so.
+  if (paid && agreed !== true) throw Error('Confirm the paid model first')
   if ([...local, 'openrouter', 'nvidia', 'huggingface'].includes(source) &&
-      !finder.data.rows.some(r => r.source === source && r.model === model)) throw Error('Refresh this catalog')
+      !paid && !finder.data.rows.some(r => r.source === source && r.model === model)) throw Error('Refresh this catalog')
   select({ source, model, accountId: accountId || environment().CLOUDFLARE_ACCOUNT_ID })
   if (source === 'cloudflare') store('CLOUDFLARE_ACCOUNT_ID', accountId)
   if (presets[source].key) {
     store(presets[source].key, key?.trim())
     if (!environment()[presets[source].key]) throw Error('Enter a key')
   }
-  selected = { source, model }
+  selected = { source, model, ...(paid && { paid }) }
   if (!demo) { prefs.selected = selected; save() }
   if (model) finder.seen(source, model)
-  if (key) finder.scan(source === 'openrouter' ? 'models' : 'offers')
+  if (key && !presets[source].billed) finder.scan(source === 'openrouter' ? 'models' : 'offers')
 }
 async function update(action, value) {
   if (chat.busy || changing) throw Error('Busy')
@@ -273,7 +313,7 @@ async function update(action, value) {
 async function invoke(action, value) {
   switch (action) {
     case 'boot':
-      return { state: view(), data: finder.data, sources, presets, freeSources, local, closed: finder.seed,
+      return { state: view(), data: finder.data, sources: { ...sources, ...paidSources }, presets, freeSources, local, closed: finder.seed,
         feedCount: feeds.length, notice: 'ZipCode. Built on the open-source Codex CLI by OpenAI (Apache-2.0). Not affiliated with or endorsed by OpenAI.' }
     case 'scan': finder.scan(value); return
     case 'seen': finder.seen(value.source, value.model); return
@@ -313,8 +353,20 @@ async function invoke(action, value) {
       if (page) await shell.openPath(path.join(folder, page))
       return
     }
-    case 'answer': waiting?.resolve(value === true); waiting = null; return
-    case 'stop': waiting?.resolve(false); waiting = null; resetTools(); await chat.close(); return
+    case 'answer': settle('approval', value === true); return
+    case 'answerQuestion': settle('question', Array.isArray(value) ? value : null); return
+    case 'answerSkill': settle('skill', value === true); return
+    case 'skillRead': return library().read(value)
+    case 'skillSave': {
+      const { was, ...skill } = value
+      const saved = library().save(skill)
+      if (was && was !== saved.name && library().read(was)) await shell.trashItem(library().file(was))
+      return view()
+    }
+    case 'skillDelete':
+      if (library().read(value)) await shell.trashItem(library().file(value))
+      return view()
+    case 'stop': dropPrompts(); resetTools(); await chat.close(); return
     case 'toolChoice': {
       if (changing || chat.busy || !checklist) throw Error('Expired option')
       const initialSelection = selected
@@ -380,7 +432,7 @@ app.whenReady().then(async () => {
       if (action === 'turn' && error.say) return { error: masked(error.say), code: error.code }
       const messages = { select: 'Check the model, account details and system keychain.', review: 'The file changed on disk. Nothing was overwritten.',
         account: 'Sign-in unavailable or cancelled. Try again or use a device code.', turn: 'The turn stopped. Check your model and connection.',
-        attach: 'Choose a small text file inside the project.', drop: 'Choose a project folder.', preview: 'Add an index.html file to preview.' }
+        skillSave: 'Fill in the name, when to use it and the instructions.', attach: 'Choose a small text file inside the project.', drop: 'Choose a project folder.', preview: 'Add an index.html file to preview.' }
       return { error: changing || chat.busy ? 'Finish the current action first.' : messages[action] || 'That action is unavailable. Try again.' }
     }
   })
@@ -388,4 +440,4 @@ app.whenReady().then(async () => {
   await win.loadFile(path.join(__dirname, 'app.html'), !prefs.introSeen && !demo ? { query: { intro: '1' } } : {})
   if (selected.source === 'codex') update('account', 'status').catch(() => emit('limit'))
 })
-app.on('window-all-closed', () => { waiting?.resolve(false); dotChat?.abort(); chat.close(); account?.close(); app.quit() })
+app.on('window-all-closed', () => { dropPrompts(); dotChat?.abort(); chat.close(); account?.close(); app.quit() })

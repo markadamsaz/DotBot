@@ -8,8 +8,8 @@ const { config } = require('./config');
 const { writeFile, toolHandler } = require('./tools');
 
 test('All presets use Responses with isolated IDs, correct auth and Finder', () => {
-  assert.equal(Object.keys(presets).length, 13);
-  for (const source of freeSources) {
+  assert.equal(Object.keys(presets).length, 16);
+  for (const source of [...freeSources, 'deepseek', 'openai', 'anthropic']) {
     const p = select({ source, model: 'some/model', accountId: 'account' });
     const body = config(p, p.base, 'C:\\User Data', 'on-request');
     assert.ok(body.includes('[model_providers.rc-' + source + ']'));

@@ -7,11 +7,13 @@ const { select } = require('../engine/presets')
 const { read, protectedPart, inside } = require('./workspace')
 const { explain } = require('./explain')
 const { presets } = require('../engine/presets')
+const { hostTools, hostInstructions, hostCall } = require('../engine/host')
+const { listing } = require('./skills')
 const failure = ({ say, code }) => Object.assign(Error(say), { say, code })
 
 // The normal engine always registers write_file. Use its lower-level app-server
 // adapter for a read-only thread with a single bounded, read-only host tool.
-async function reader({ userData, folder, source, model, env, onEvent, tools }) {
+async function reader({ userData, folder, source, model, env, onEvent, tools, host }) {
   const provider = select({ source, model, accountId: env.CLOUDFLARE_ACCOUNT_ID })
   let bridge, rpc, active, channel
   function close() { channel?.close(); rpc?.stop(); return bridge?.close() }
@@ -32,7 +34,10 @@ async function reader({ userData, folder, source, model, env, onEvent, tools }) 
         if (params?.turn?.status === 'completed') active?.resolve()
         else active?.reject(Error('Turn ended'))
       }
-    }, async ({ tool, arguments: args }) => {
+    }, async params => {
+      const { tool, arguments: args } = params
+      const hosted = host && await hostCall(params, host)
+      if (hosted) return hosted
       if (tool !== 'read_file') throw Error('Read only')
       const text = await read(folder, args.path)
       return { success: true, contentItems: [{ type: 'inputText', text: text.slice(0, 64000) }] }
@@ -42,8 +47,8 @@ async function reader({ userData, folder, source, model, env, onEvent, tools }) 
     rpc.initialized()
     const session = await rpc.request('thread/start', {
       cwd: folder, model: provider.model, modelProvider: provider.id, sandbox: 'read-only', approvalPolicy: 'never',
-      ephemeral: true, baseInstructions: 'You are ZipCode in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions,
-      dynamicTools: [{ type: 'function', name: 'read_file', description: 'Read a relative path', deferLoading: false,
+      ephemeral: true, baseInstructions: 'You are ZipCode in read-only mode. Use read_file to inspect workspace text. Explain changes without making them. ' + finderInstructions + (host ? hostInstructions : ''),
+      dynamicTools: [...(host ? hostTools : []), { type: 'function', name: 'read_file', description: 'Read a relative path', deferLoading: false,
         inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false } }]
     })
     if (session.sandbox.type !== 'readOnly') throw Error('Read only unavailable')
@@ -74,7 +79,7 @@ async function freeCommand(userData, env, catalog, emit, onStart = () => {}) {
   } finally { await client.close() }
 }
 
-function agent({ userData, catalog, environment, emit, approve, getTools, redact = value => value }) {
+function agent({ userData, catalog, environment, emit, approve, getTools, askUser, skills, redact = value => value }) {
   let engine, stopCheck, busy = false, changes = Promise.resolve(), cancelled = false
   let history = '', resume = false, limit, toolSession
   function remember(speaker, text) {
@@ -143,6 +148,19 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
         }
       }
     }
+    const host = askUser && {
+      async ask(list) {
+        const result = cancelled ? null : await askUser(list)
+        for (const r of result || []) if (r.answer) remember('User answered', r.question + ' ' + r.answer)
+        return result
+      },
+      async saveSkill(value) { return !cancelled && await skills.offer(value) },
+      async readSkill(name) {
+        const skill = skills.read(name)
+        if (skill) emit('step', 'Used skill ' + skill.name)
+        return skill
+      }
+    }
     async function onApproval({ command, cwd }) {
       if (cancelled || cwd !== folder || mode === 'read') return false
       if (/\bollama(?:\.exe)?\s+(?:pull|run|create)\b|\/api\/pull\b|ollama\.com\/download|nvidia\.com\/download/i.test(command)) {
@@ -171,7 +189,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       if (!engine) {
         const start = mode === 'read' ? reader : startEngine
         const tools = { call: (name, params) => toolSession.call(name, params) }
-        engine = await start({ folder, userData, source, model, env, onApproval, onEvent, tools, askBeforeCommands: true })
+        engine = await start({ folder, userData, source, model, env, onApproval, onEvent, tools, host, askBeforeCommands: true })
       }
       if (cancelled) { await close(); throw Error('Stopped') }
       const files = (await fs.readdir(folder)).filter(name => !protectedPart.test(name)).slice(0, 80)
@@ -180,7 +198,7 @@ function agent({ userData, catalog, environment, emit, approve, getTools, redact
       resume = false
       remember('User', text)
       emit('activity', { phase: 'thinking' })
-      try { await engine.turn(prior + text + '\n\nWorkspace entries: ' + JSON.stringify(files) + context) }
+      try { await engine.turn(prior + text + (skills ? listing(skills.list()) : '') + '\n\nWorkspace entries: ' + JSON.stringify(files) + context) }
       catch (e) { if (!limit) throw e }
     } catch (e) {
       const stopped = cancelled

@@ -450,3 +450,47 @@ html #intro .i-next { grid-column: 3; justify-self: end; padding: 13px 26px; bor
 #intro .i-card.chat .a { background: #F2F2F5; color: #1D1D1F; }
 html[data-motion="reduced"] :is(#intro, #ask) * { animation: none !important; transition: none !important; }
 html[data-motion="reduced"] #ask { animation: none; }
+
+/* ---------- Question popup: takes the message box's place ---------- */
+.asking { width: calc(100% - 56px); max-width: var(--col); margin: 0 auto 22px; flex: none; }
+.asking[hidden], .thread.questioning .composer { display: none; }
+.qcard { max-height: 62vh; overflow: auto; border: 1px solid var(--rule-2); border-radius: 20px; background: var(--surface); box-shadow: var(--lift-big); padding: 16px; animation: q-in .24s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes q-in { from { opacity: 0; transform: translateY(14px); } }
+.qcard header { display: flex; align-items: flex-start; gap: 12px; padding: 0 0 12px 4px; }
+.qcard header > div { flex: 1; min-width: 0; }
+.qcard header b { display: block; font: 600 15.5px/1.35 var(--f-ui); }
+.qcard header small { color: var(--text-2); font-size: 12.5px; }
+.qtag { display: inline-block; margin-bottom: 6px; padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: 600 11.5px/1.6 var(--f-ui); }
+.qcount { flex: none; padding-top: 4px; color: var(--text-2); font: 500 12.5px var(--f-ui); font-variant-numeric: tabular-nums; }
+.askx { flex: none; width: 28px; height: 28px; border-radius: 50%; position: relative; background: var(--surface-2); }
+.askx::before, .askx::after { content: ''; position: absolute; left: 8px; top: 13px; width: 12px; height: 1.5px; background: var(--text-2); rotate: 45deg; }
+.askx::after { rotate: -45deg; }
+.qopts { display: grid; gap: 6px; }
+html .qopt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; text-align: left; color: var(--text); background: var(--surface); }
+html .qopt.on { border-color: var(--accent); background: var(--accent-soft); }
+.qnum { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--surface-2); color: var(--text-2); font: 600 12px var(--f-ui); }
+.qopt.on .qnum { background: var(--accent); color: #fff; }
+.qnum .icon { width: 14px; height: 14px; }
+.qtext { min-width: 0; overflow-wrap: anywhere; }
+.qtext b { display: block; font: 600 14px/1.35 var(--f-ui); }
+.qtext span { display: block; color: var(--text-2); font: 13px/1.4 var(--f-ui); }
+.qother:focus-within { border-color: var(--accent); }
+html .qother input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0; color: var(--text); font: 14px var(--f-ui); box-shadow: none; }
+.qcard footer { display: flex; align-items: center; margin-top: 12px; }
+.qcard .sp { flex: 1; }
+html .msgs .qa { width: 100%; margin: 0 auto; padding: 12px 16px; border: 1px solid var(--rule); border-radius: 14px; }
+.qa dt { color: var(--text-2); font-size: 12.5px; }
+.qa dd { margin: 0 0 9px; font-weight: 500; }
+.qa dd:last-child { margin-bottom: 0; }
+.qa i { color: var(--text-2); font-weight: 400; }
+
+/* ---------- Paid models and skills ---------- */
+.paidnote { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--warn), transparent 60%); border-radius: 12px; background: color-mix(in srgb, var(--warn), transparent 93%); }
+.paidnote .icon { flex: none; margin-top: 2px; color: var(--warn); }
+html .paidnote p { margin: 0; color: var(--text); font-size: 13.5px; }
+.cost { flex: none; text-align: right; font: 600 13px var(--f-ui); }
+html .choice.wide { grid-column: 1 / -1; }
+html .form textarea { width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface); color: var(--text); font: 13.5px/1.5 var(--f-ui); }
+html .approve .q p { margin: 6px 0 0; color: var(--text-2); }
+html[data-motion="reduced"] .qcard { animation: none; }
+.skilltext { margin: 10px 0 0; padding: 10px 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 10px; background: var(--surface-2); font: 13px/1.5 var(--f-ui); }

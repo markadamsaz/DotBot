@@ -67,7 +67,7 @@ async function ask({ source, model, env, messages, context, onText = () => {}, s
   if (provider.paid) return fallback('plan')
   if (provider.key && !env[provider.key]) return fallback('none')
   const headers = { 'Content-Type': 'application/json', ...(provider.key && { Authorization: 'Bearer ' + env[provider.key] }) }
-  const body = JSON.stringify({ model, stream: true, max_tokens: 2000, messages: [{ role: 'system', content: prompt(context) }, ...list],
+  const body = JSON.stringify({ model, stream: true, [source === 'openai' ? 'max_completion_tokens' : 'max_tokens']: 2000, messages: [{ role: 'system', content: prompt(context) }, ...list],
     ...(source === 'openrouter' && { reasoning: { effort: 'low' } }) })
   const limit = AbortSignal.any([AbortSignal.timeout(90000), ...(signal ? [signal] : [])])
   for (let attempt = 0; attempt < 2; attempt++) {

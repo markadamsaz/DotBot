@@ -1,0 +1,11 @@
+{
+  "deepseek": { "name": "DeepSeek", "signup": "https://platform.deepseek.com/api_keys", "credit": "https://platform.deepseek.com/top_up", "url": "https://api-docs.deepseek.com/quick_start/pricing",
+    "account": "Your own key and credit", "limits": "Paid by use. deepseek-flash is the cheap one.", "privacy": "Your messages and the files you share go to DeepSeek.",
+    "models": ["deepseek-flash", "deepseek-v4-pro"], "steps": ["Create a DeepSeek key and add credit."] },
+  "openai": { "name": "OpenAI", "signup": "https://platform.openai.com/api-keys", "credit": "https://platform.openai.com/settings/organization/billing/overview", "url": "https://openai.com/api/pricing/",
+    "account": "Your own key and credit", "limits": "Paid by use. Separate from a ChatGPT plan.", "privacy": "Your messages and the files you share go to OpenAI.",
+    "models": ["gpt-6-luna"], "steps": ["Create an OpenAI key and add credit."] },
+  "anthropic": { "name": "Claude (Anthropic)", "signup": "https://platform.claude.com/settings/keys", "credit": "https://platform.claude.com/settings/billing", "url": "https://claude.com/pricing",
+    "account": "Your own key and credit", "limits": "Paid by use. Separate from a Claude plan.", "privacy": "Your messages and the files you share go to Anthropic.",
+    "models": ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"], "steps": ["Create a Claude API key and add credit."] }
+}

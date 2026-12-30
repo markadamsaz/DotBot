@@ -11,7 +11,7 @@ test('Codex plan source is paid, uses the built-in provider and is never a free 
   assert.equal(p.id, 'openai');
   assert.equal(p.paid, true);
   assert.ok(!freeSources.includes('codex'));
-  assert.equal(freeSources.length, Object.keys(presets).length - 1);
+  assert.equal(freeSources.length, Object.values(presets).filter(p => !p.paid && !p.billed).length);
   const body = config(p, undefined, 'C:\\User Data', 'on-request');
   assert.ok(body.includes('model_provider = "openai"'));
   assert.ok(body.includes('forced_login_method = "chatgpt"'));

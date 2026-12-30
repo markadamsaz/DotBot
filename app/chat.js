@@ -1,5 +1,5 @@
 const displayText = text => state.demo ? text.replace(/(?:[a-z]:)?[\\/]+(?:users|home)[\\/]+[^\\/\s"']+/ig, '~') : text
-let messages = [], changes = [], currentFile = 0, attachment, busy = false, approval, draft = '', previewPending = false
+let messages = [], changes = [], currentFile = 0, attachment, busy = false, approval, skillOffer = null, draft = '', previewPending = false
 let checklist, toolBusy = false, progressText = ''
 // Live activity, collapsible commands and the Preview pane
 let activity = null, activitySince = 0, activityTimer, lastOutput = ''
@@ -42,8 +42,8 @@ async function openChat(id) {
   const saved = chats.find(c => c.id === id)
   if (!saved) return
   await stopTurn()
-  state = await call('newChat', saved.messages.filter(m => ['u', 'a'].includes(m.role))
-    .map(m => (m.role === 'u' ? 'User: ' : 'Assistant: ') + m.text).join('\n').slice(-12000))
+  state = await call('newChat', saved.messages.filter(m => ['u', 'a', 'qa'].includes(m.role))
+    .map(m => ({ u: 'User: ', a: 'Assistant: ', qa: 'User answered: ' })[m.role] + m.text).join('\n').slice(-12000))
   const pending = changes
   clearChat()
   changes = pending
@@ -87,7 +87,8 @@ function clearChat() {
   currentFile = 0
   draft = ''
   previewPending = false
-  attachment = approval = null
+  attachment = approval = skillOffer = null
+  Questions.close()
   checklist = null
   openSteps.clear()
   approvalOpen = false
@@ -95,7 +96,7 @@ function clearChat() {
 }
 function renderChat() {
   $('.composer .in').value = draft
-  $('.composer .model').textContent = modelName().split('/').pop() + (state.source === 'codex' ? ' · paid plan' : '')
+  $('.composer .model').textContent = modelName().split('/').pop() + (state.source === 'codex' ? ' · paid plan' : state.paid ? ' · paid' : '')
   $('.composer .attach').innerHTML = attachment ? '× ' + esc(attachment) : icon('new')
   $('.composer .perm').textContent = permissionNames[state.permission]
   if (!$('.perch .buddy')) $('.perch').insertAdjacentHTML('afterbegin', dotGuy())
@@ -109,10 +110,11 @@ function renderChat() {
   if (key && !keyShown) Dot.play('key')
   keyShown = Boolean(key)
   refreshPreview(false)
+  if (Questions.isOpen()) return Questions.render(true)
   $('.composer .in').focus()
 }
 function stepView(text, i) {
-  const kind = text.startsWith('Edited') ? 'write-file' : 'run-command'
+  const kind = text.startsWith('Edited') ? 'write-file' : /^(Saved|Used) skill /.test(text) ? 'ok' : 'run-command'
   if (!isLong(text)) return `<div class="step">${icon(kind)}<span class="clip">${esc(text)}</span></div>`
   return `<details class="step fold" data-step="${i}" ${openSteps.has(i) ? 'open' : ''}><summary>${icon(kind)}<span class="clip">${esc(firstLine(text))}</span><span class="more">Show</span></summary><pre>${esc(text)}</pre></details>`
 }
@@ -145,6 +147,15 @@ function messageText(text) {
     return html
   }).join('')
 }
+function answersView(m) {
+  return `<dl class="qa">${m.rows.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${a ? esc(a) : '<i>Skipped</i>'}</dd>`).join('')}</dl>`
+}
+function skillView(s) {
+  return `<div class="paper approve"><div class="q"><span class="idx">${s.update ? 'Better skill' : 'New skill'}</span>
+    <b>${s.update ? 'Update' : 'Save'} "${esc(s.name)}" so every new chat knows this?</b><p>${esc(s.description)}</p>
+    <pre class="skilltext">${esc(s.instructions)}</pre></div>
+    ${button('Not now', 'answerSkill', 'no')}${button(s.update ? 'Update skill' : 'Save skill', 'answerSkill', 'yes', 'btn go')}</div>`
+}
 function errorView(m, last) {
   const actions = !last ? '' : m.code === 'key' ? button('Paste key', 'fixKey', '', 'btn go') : m.code === 'new' ? button('New chat', 'newChat', '', 'btn go')
     : button('Try again', 'again', '', 'btn go') + button('Switch model', 'picker')
@@ -155,6 +166,7 @@ function renderMessages(force = false) {
   if (!list) return
   const bottom = list.scrollHeight - list.clientHeight - list.scrollTop < 60
   list.innerHTML = messages.map((m, i) => m.role === 'step' ? stepView(m.text, i) :
+    m.role === 'qa' ? answersView(m) :
     m.role === 'err' ? errorView(m, i === messages.length - 1 && !busy) :
     `<div class="${m.role}">${m.role === 'u' ? inline(esc(m.text)) : messageText(m.text)}${m.stream ? '<span class="caret"></span>' : ''}</div>`).join('') ||
     `<div class="welcome">${dotGuy('big')}<h2>What should we build?</h2><p>${state.permission === 'read' ? 'Ask about a file in this folder.' : 'Describe a change or attach a file to get started.'}</p>
@@ -163,13 +175,14 @@ function renderMessages(force = false) {
   if (approval) list.innerHTML += `<div class="paper approve"><div class="q"><span class="idx">Approval needed</span>
     <b>${approval.outside ? 'This may access files outside the folder' : 'Run this command?'}</b>${commandView(approval.command)}</div>
     ${button('Skip', 'answer', 'no')}${button('Run once', 'answer', 'yes', 'btn go')}</div>`
-  const fresh = !messages.length && !checklist && !approval
+  if (skillOffer) list.innerHTML += skillView(skillOffer)
+  const fresh = !messages.length && !checklist && !approval && !skillOffer
   $('.thread').classList.toggle('fresh', fresh)
   $('.starters').innerHTML = fresh ? button('Teach me to code', 'askDot', 'Teach me to code', 'chip') + button('Find free models', 'agentFree', '', 'chip') + button('Set up a local model', 'toolStart', '/setup', 'chip') +
     button('Check my hardware', 'toolStart', '/hardware', 'chip') + button('Keep it free', 'toolStart', '/keep', 'chip') : ''
   Dot.mount()
   updateSend()
-  if (bottom || force || approval) list.scrollTop = list.scrollHeight
+  if (bottom || force || approval || skillOffer) list.scrollTop = list.scrollHeight
 }
 function updateSend() {
   const send = $('.send')
@@ -217,6 +230,7 @@ async function send(text, retryAttach = false) {
   if (busy || toolBusy || !text.trim()) return
   text = text.trim()
   if (text === '/') return palette()
+  if (text === '/skills') { draft = ''; return run('section', 'Skills') }
   if (missingKey() && !['/free', '/hardware', '/setup', '/keep'].includes(text)) { draft = text; return fixKey() }
   busy = true
   const finished = Promise.withResolvers()
@@ -239,7 +253,8 @@ async function send(text, retryAttach = false) {
     messages.push(error.code === 'stopped' ? { role: 'step', text: 'Stopped' } : { role: 'err', text: error.message, code: error.code })
   } finally {
     busy = false
-    approval = null
+    approval = skillOffer = null
+    Questions.close()
     stopActivity()
     for (const m of messages) m.stream = false
     saveChat()
@@ -278,6 +293,12 @@ function agentEvent(type, value) {
     return
   }
   if (type === 'approval') { approval = value; approvalOpen = false; if (screen !== 'chat') show('chat'); renderActivity() }
+  if (type === 'question') {
+    if (screen !== 'chat') show('chat')
+    Questions.open(value)
+    renderActivity()
+  }
+  if (type === 'skill') { skillOffer = value; if (screen !== 'chat') show('chat'); renderActivity() }
   // New edits during a turn jump to the Preview. Keep/Undo afterwards only reloads it.
   if (type === 'changes') { changes = value; if (busy && value.some(f => /\.html?$/i.test(f.name))) builtPage = true; if (busy && value.length) paneOpen = true; renderChanges(); refreshPreview(busy, true); chromeUI() }
   if (type === 'step') { messages.push({ role: 'step', text: value }); ripple('.composer') }
@@ -289,7 +310,7 @@ function agentEvent(type, value) {
     // Only the open reply changes while tokens arrive. Keep earlier tool rows still.
     const list = $('.msgs')
     const tail = list?.lastElementChild
-    if (m.stream && !approval && (tail?.matches('.thinking') || tail?.querySelector('.caret'))) {
+    if (m.stream && !approval && !skillOffer && (tail?.matches('.thinking') || tail?.querySelector('.caret'))) {
       const follow = list.scrollHeight - list.clientHeight - list.scrollTop < 60
       tail.className = 'a'
       tail.innerHTML = messageText(value) + '<span class="caret"></span>'
@@ -338,7 +359,8 @@ function elapsed() {
   return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'
 }
 function activityLabel() {
-  if (approval) return ['Waiting for your OK', '']
+  if (approval || skillOffer) return ['Waiting for your OK', '']
+  if (Questions.isOpen()) return ['Waiting for your answer', '']
   const { phase, detail = '' } = activity || {}
   const said = messages.filter(m => m.role === 'a').at(-1)?.text || ''
   if (phase === 'thinking') return ['Thinking', detail.replace(/\s+/g, ' ').trim().slice(-160)]
@@ -346,7 +368,7 @@ function activityLabel() {
   if (phase === 'reply') return ['Writing a reply', '']
   if (phase === 'writing') return ['Writing ' + (detail || 'files'), '']
   if (phase === 'running') return ['Running a command', detail]
-  if (/\b(creat|build|writ|add|updat|edit|chang|mak|fix|implement|generat)/i.test(said)) return ['Writing code', 'Big files can take a minute with free models']
+  if (/\b(creat|build|writ|add|updat|edit|chang|mak|fix|implement|generat)/i.test(said)) return ['Writing code', 'Big files can take a minute']
   return ['Working on the next step', '']
 }
 function renderActivity() {
@@ -354,7 +376,7 @@ function renderActivity() {
   if (!el) return
   if (busy) {
     const phase = activity?.phase
-    if (approval) Dot.mood('waiting')
+    if (approval || skillOffer || Questions.isOpen()) Dot.mood('waiting')
     else if (['thinking', 'retrying'].includes(phase)) Dot.mood('thinking')
     else Dot.mood('working', ['writing', 'running'].includes(phase) ? phase : '')
   }

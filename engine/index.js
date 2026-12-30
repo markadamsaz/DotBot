@@ -4,6 +4,7 @@ const { dynamicTools, toolHandler } = require('./tools');
 const { select } = require('./presets');
 const { writeConfig } = require('./config');
 const { server, connect } = require('./rpc');
+const { hostTools, hostInstructions, hostCall } = require('./host');
 
 const finderInstructions = 'Open app cards directly. For local model setup or installation, your first and only tool must be setup_local_model. ' +
   'Never run check_hardware or find_free_models before setup_local_model. All checks are built in. ' +
@@ -60,7 +61,9 @@ async function startEngine(options) {
     }
     if (options.tools) channel = await require('../tools/channel').listen(options.tools.call);
     const home = await writeConfig(provider, bridge?.base ?? provider.base, userData, policy, channel?.address);
-    rpc = connect(server(cwd, environment(home, provider.key, env)), event, toolHandler({ cwd, onApproval, onEvent, policy }));
+    const workspaceTool = toolHandler({ cwd, onApproval, onEvent, policy });
+    rpc = connect(server(cwd, environment(home, provider.key, env)), event, async (params, request) =>
+      (options.host && await hostCall(params, options.host)) || workspaceTool(params, request));
     await rpc.request('initialize', {
       clientInfo: { name: 'retro-code', title: 'ZipCode', version: require('../package.json').version },
       capabilities: { experimentalApi: true, requiredHumanApproval: true, requestAttestation: false }
@@ -69,9 +72,10 @@ async function startEngine(options) {
     const session = await rpc.request('thread/start', {
       cwd, model: provider.model, modelProvider: provider.id, approvalPolicy: policy,
       sandbox: 'workspace-write', ephemeral: true,
-      dynamicTools,
+      dynamicTools: options.host ? [...dynamicTools, ...hostTools] : dynamicTools,
       baseInstructions: 'You are ZipCode, a coding assistant. Use write_file for edits and run_command for shell commands. ' +
-        finderInstructions + ' For pictures in web pages use inline SVG or CSS, never placeholder image links: they break. Complete the task, then reply concisely.'
+        finderInstructions + ' For pictures in web pages use inline SVG or CSS, never placeholder image links: they break. Complete the task, then reply concisely.' +
+        (options.host ? hostInstructions : '')
     });
     if (session.sandbox.type !== 'workspaceWrite' || session.approvalPolicy !== policy) {
       throw Error('Engine did not confirm workspace and approval policy');

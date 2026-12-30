@@ -84,6 +84,28 @@ async function act(action, v = '') {
         return connect(id)
       }
       return show(screen === 'perms' ? 'look' : 'chat')
+    case 'paidList': return paidList()
+    case 'paidModel': return connectPaid('openrouter', v)
+    case 'replacePaid': return connectPaid(selection.id, selection.model, true)
+    case 'qPick': return Questions.pick(Number(v))
+    case 'qNext': return Questions.next()
+    case 'qBack': return Questions.back()
+    case 'qSkipAll': return Questions.skip()
+    case 'answerSkill':
+      skillOffer = null
+      renderMessages()
+      renderActivity()
+      return call('answerSkill', v === 'yes')
+    case 'skillNew': return skillEditor()
+    case 'skillEdit': return skillEditor(await call('skillRead', v))
+    case 'skillSave':
+      state = await call('skillSave', { was: v, name: $('#skillName').value, description: $('#skillWhen').value, instructions: $('#skillText').value })
+      dismiss()
+      return redraw()
+    case 'skillDelete':
+      state = await call('skillDelete', v)
+      redraw()
+      return toast('Skill moved to the Trash.')
     case 'connect': case 'replace': return connect(v, undefined, action === 'replace')
     case 'details': case 'row': {
       const r = data.rows[v]
@@ -100,7 +122,7 @@ async function act(action, v = '') {
         }
       }
       return selectModel({ source: selection.id, model: $('#custom')?.value.trim() || selection.model,
-        key: $('#secret')?.value, accountId: $('#accountId')?.value })
+        agreed: Boolean(selection.paid), key: $('#secret')?.value, accountId: $('#accountId')?.value })
     case 'usePlan': return selectModel({ source: 'codex', model: $('#planModel').value.trim() || undefined })
     case 'folder': return folderChosen(await call(action, v))
     case 'account': return accountRequest(v)
@@ -183,6 +205,7 @@ document.addEventListener('click', e => {
 modal.addEventListener('cancel', e => { e.preventDefault(); dismiss() })
 document.addEventListener('input', e => {
   if (e.target.id === 'query') matches()
+  if (e.target.id === 'paidQuery') paidMatches()
   if (e.target.id === 'model') modelEvidence()
   if (e.target.matches('.composer .in')) {
     draft = e.target.value
@@ -223,6 +246,7 @@ function update(type, value) {
     if (state.source === 'codex' && (state.usage?.limitReached || state.usage?.allowed === false)) run('planLimit')
     return
   }
+  if (type === 'skills') { state.skills = value; if (screen === 'settings') renderSettings(); return }
   if (type === 'dotText') return Ask.stream(value)
   if (type === 'device') return accountUI(value)
   if (type === 'usage') {
@@ -247,6 +271,7 @@ function update(type, value) {
   if (type === 'catalog') chromeUI()
   if (['checks', 'offers'].includes(popup) && ['catalog', 'scan', 'hardware'].includes(type)) report(popup)
   if (popup === 'sources' && type === 'catalog') sourceList()
+  if (popup === 'paid' && type === 'catalog') paidMatches()
 }
 async function boot() {
   ;({ state, data, sources, presets, freeSources, local, closed, feedCount, notice } = await call('boot'))

@@ -18,7 +18,7 @@ const bar = (title, close = false) => `<div class="winbar"><span class="box"></s
   <span class="ttl">${title}</span><span class="stripes"></span>${close ? button('', 'dismiss', '', 'box close', 'aria-label="Dismiss"') : '<span class="box"></span>'}</div>`
 const seg = (key, items, current) => `<div class="seg">${items.map(([v, label]) => button(label, key, v, v === current ? 'on' : '', 'aria-pressed="' + (v === current) + '"')).join('')}</div>`
 const toggle = (key, on) => seg(key, [['on', 'On'], ['off', 'Off']], on ? 'on' : 'off')
-const paid = () => stamp(icon('paid') + 'paid plan', 'amber')
+const paid = (label = 'paid plan') => stamp(icon('paid') + label, 'amber')
 const screens = ['setup', 'folder', 'perms', 'look']
 const permissionNames = { ask: 'Ask me first', allow: 'Always allow here', read: 'Read only' }
 const osLight = matchMedia('(prefers-color-scheme: light)')
@@ -60,6 +60,7 @@ function quota() {
     const windows = [state.usage?.primary, state.usage?.secondary].filter(Boolean)
     return 'Your plan · ' + (windows.map(w => Math.max(0, 100 - w.usedPercent) + '% left' + (w.windowMins ? ' / ' + w.windowMins / 60 + 'h' : '')).join(' · ') || 'Usage unavailable')
   }
+  if (state.paid) return 'Uses your credit'
   if (local.includes(state.source)) return 'Local · No request cap'
   if (state.source === 'openrouter') return data.left == null ? 'Free requests left unknown' : data.left + ' free requests left'
   return state.source ? 'See provider limits' : ''
@@ -68,7 +69,7 @@ const shortcut = key => (root.dataset.platform === 'darwin' ? '⌘' : 'Ctrl ') +
 function chromeUI() {
   const nav = [['new', 'New chat', 'newChat', '', shortcut('N')], ['free', 'Find free', 'go', 'free'],
     ['folder', 'Open folder', 'go', 'folder', shortcut('O')], ['settings', 'Settings', 'go', 'settings', shortcut(',')]]
-  const source = state.source === 'codex' ? 'ChatGPT ' + paid() : esc(provider(state.source))
+  const source = state.source === 'codex' ? 'ChatGPT ' + paid() : esc(provider(state.source)) + (state.paid ? ' ' + paid('paid') : '')
   const count = data.rows.filter(r => ['Local', 'Zero price'].includes(r.access)).length
   const inChat = screen === 'chat'
   const title = inChat ? chatTitle() : { free: 'Find free', settings: 'Settings' }[screen] || 'Getting started'
